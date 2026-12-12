@@ -1,236 +1,34 @@
 # IT Kamianets
 
-A digital ecosystem for the IT community of Kamianets-Podilskyi.
-The goal is to create a real, scalable, production-ready mobile-first platform.
+This Ukrainian site uses the public [IT Kamianets ngx-default starter](https://github.com/IT-Kamianets/ngx-default) and Angular 22. It keeps the organization’s current logo, portraits, typography, community pages, and portfolio. The header theme control saves the light or dark preference on each device.
 
----
+Requires Node.js 24. Install and prerender from this directory.
 
-# 🎯 Mission
+```powershell
+npm.cmd ci
+npm.cmd run build
+```
 
-Build the digital operating system of IT Kamianets.
+The public build is `dist/app/browser`. Source copy is in `content.mjs`, `archive.mjs`, and `intake-pages.mjs`. The build turns this copy into route templates, prerenders each page, and checks its share image and metadata. ImageGen share assets and the prompt set are in [assets/seo](assets/seo) and [SEO artwork](SEO-ARTWORK.md).
 
-The platform connects:
+## Local preview
 
-- People
-- Education
-- Businesses
-- Jobs
-- Events
-- Competitions
-- Projects
-- Services
-- Community
-- Merch
+```powershell
+$env:ITK_PREVIEW='1'
+node server.mjs
+```
 
----
+Open http://127.0.0.1:4379/. Preview responses save data in `.data/preview.sqlite` and skip Telegram. The directory starts empty.
 
-# 🏗 Architecture Overview
+## Real delivery
 
-The platform is divided into independent feature domains.
+```powershell
+Remove-Item Env:ITK_PREVIEW -ErrorAction SilentlyContinue
+node server.mjs
+```
 
-Each domain:
+The server serves the prerendered Angular site and handles the contact, business and student forms. It uses the existing IT Kamianets company route, `itkamianets`, with `POST https://it.webart.work/api/telegram/contact`. Real submissions go to that configured Telegram channel. The app stores requests in `.data/intake.sqlite`, outside the public directory. Use `ITK_DATA_FILE` to place that file on persistent storage and `PORT` to change the port. Keep the intake API on the same HTTPS origin as the public site.
 
-- Owns its backend logic
-- Owns its frontend pages
-- Defines its data models
-- Integrates via shared contracts
+Student contacts are available to the organization and absent from directory responses. Public profiles require consent and can be hidden using their private removal link. Keep that link after submitting. Businesses request an introduction from the profile card. The coordinator receives the selected profile ID and business request.
 
-All teams follow shared standards:
-
-- UI design system
-- API structure
-- Role & permission model
-- Definition of done
-
----
-
-# 📦 Feature Domains
-
----
-
-## 1. People
-
-Public community members.
-
-Includes:
-
-- Public profile pages
-- Roles (student, mentor, founder, etc.)
-- Achievements
-- Linked projects
-- Event participation history
-
-Purpose:
-Create identity and recognition inside the ecosystem.
-
----
-
-## 2. Team
-
-Internal IT Kamianets organization.
-
-Includes:
-
-- Core team members
-- Developers building the platform
-- Mentors
-- Organizational structure
-- Contact information
-
-Purpose:
-Represent the structure behind the community.
-
----
-
-## 3. Events
-
-Community gatherings and learning activities.
-
-Includes:
-
-- Meetups
-- Workshops
-- Conferences
-- Registration system
-- QR check-in
-- Feedback
-
-Purpose:
-Drive engagement and offline interaction.
-
----
-
-## 4. Competitions
-
-Hackathons, tournaments, and challenges.
-
-Includes:
-
-- Competition pages
-- Team formation
-- Submissions
-- Voting
-- Leaderboards
-- Prize tracking
-
-Purpose:
-Encourage innovation and collaboration.
-
----
-
-## 5. Jobs
-
-Career opportunities for the community.
-
-Includes:
-
-- Job listings
-- Internship listings
-- Company pages
-- Application flow
-- Status tracking
-
-Purpose:
-Connect talent with companies.
-
----
-
-## 6. Businesses
-
-Local IT companies and digital agencies.
-
-Includes:
-
-- Company profiles
-- Services offered
-- Tech stack
-- Reviews
-- Contact details
-
-Purpose:
-Map the local economy.
-
----
-
-## 7. Schools
-
-Education centers and training programs.
-
-Includes:
-
-- Courses
-- Teachers
-- Programs
-- Enrollment system
-- Certificates
-
-Purpose:
-Support continuous learning.
-
----
-
-## 8. Projects
-
-Showcase of student and local projects.
-
-Includes:
-
-- Product pages
-- Team members
-- GitHub links
-- Media
-- Likes and feedback
-
-Purpose:
-Build real portfolios.
-
----
-
-## 9. Services
-
-Freelancers and service providers.
-
-Includes:
-
-- Developer profiles
-- Design services
-- Consulting offers
-- Contact or booking flow
-
-Purpose:
-Enable real economic activity inside the ecosystem.
-
----
-
-## 10. Shop / Merch
-
-Community merchandise.
-
-Includes:
-
-- T-shirts
-- Hoodies
-- Stickers
-- Event merchandise
-- Limited releases
-
-Purpose:
-Support sustainability and brand identity.
-
----
-
-## 11. Feed
-
-Central communication layer.
-
-Includes:
-
-- Announcements
-- Event reminders
-- Job highlights
-- Community posts
-- Media content
-- Comments and reactions
-
-Purpose:
-Connect all domains together.
+A delivery failure keeps the submission in the database and allows retry with the existing form. The submission number appears in the Telegram message so the team can recognize repeated delivery attempts. The public pages can be read on static hosting without JavaScript. Form submission and directory search use the Node API.

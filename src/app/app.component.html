@@ -1,0 +1,37 @@
+<a class="skip" [attr.href]="skipLink()">Перейти до вмісту</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" routerLink="/">
+      <img src="/assets/community/logo.webp" alt="" width="40" height="40">IT Kamianets
+    </a>
+    <nav aria-label="Головна навігація">
+      <a routerLink="/students" routerLinkActive="current" ariaCurrentWhenActive="page">Студентам</a>
+      <a routerLink="/businesses" routerLinkActive="current" ariaCurrentWhenActive="location">Бізнесу</a>
+      <a routerLink="/team" routerLinkActive="current" ariaCurrentWhenActive="page">Команда</a>
+    </nav>
+    <div class="header-actions">
+      <a class="header-contact" routerLink="/contact" routerLinkActive="current" ariaCurrentWhenActive="page">Контакти</a>
+      <button class="theme-toggle" type="button" (click)="toggleTheme()"
+        [attr.aria-label]="isDark() ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'">
+        <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+        </svg>
+        <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <path d="M20.9 14.4A9.1 9.1 0 0 1 9.6 3.1 9.1 9.1 0 1 0 20.9 14.4Z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1"><router-outlet /></main>
+<footer class="bottom">
+  <div class="wrap footer-inner">
+    <div><a routerLink="/" class="brand">IT Kamianets</a><p>Кам’янець-Подільський, Україна</p></div>
+    <nav aria-label="Про організацію">
+      <a routerLink="/news" routerLinkActive="current" ariaCurrentWhenActive="page">Новини</a>
+      <a routerLink="/merch" routerLinkActive="current" ariaCurrentWhenActive="page">Мерч</a>
+      <a routerLink="/contact" routerLinkActive="current" ariaCurrentWhenActive="page">Контакти</a>
+      <a href="https://github.com/IT-Kamianets">GitHub</a>
+    </nav>
+  </div>
+</footer>

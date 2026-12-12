@@ -1,45 +1,16 @@
-import { provideHttpClient, withFetch } from '@angular/common/http';
-import {
-	APP_INITIALIZER,
-	ApplicationConfig,
-	provideBrowserGlobalErrorListeners,
-	provideZonelessChangeDetection,
-} from '@angular/core';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
-import Aura from '@primeuix/themes/aura';
-import { provideNgxHttp } from '@wawjs/ngx-http';
-import { provideTranslate } from '@wawjs/ngx-translate';
-import { providePrimeNG } from 'primeng/config';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideClientHydration } from '@angular/platform-browser';
+import { provideRouter, TitleStrategy, withInMemoryScrolling } from '@angular/router';
+import { provideNgxUi } from '@wawjs/ngx-ui';
 import { routes } from './app.routes';
-import { BootstrapService } from './feature/bootstrap/bootstrap.service';
-import { wacomConfig } from './wacom.config';
-
-const initializeBootstrapData = (bootstrapService: BootstrapService) => () =>
-	bootstrapService.initialize();
+import { SiteTitleStrategy } from './feature/seo/site-title.strategy';
 
 export const appConfig: ApplicationConfig = {
-	providers: [
-		provideBrowserGlobalErrorListeners(),
-		provideZonelessChangeDetection(),
-		provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
-		provideHttpClient(withFetch()),
-		provideClientHydration(withEventReplay()),
-		providePrimeNG({
-			theme: {
-				preset: Aura,
-				options: {
-					darkModeSelector: "[data-mode='dark']",
-				},
-			},
-		}),
-		provideNgxHttp(wacomConfig),
-		provideTranslate(),
-		{
-			provide: APP_INITIALIZER,
-			useFactory: initializeBootstrapData,
-			deps: [BootstrapService],
-			multi: true,
-		},
-	],
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes, withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' })),
+    provideClientHydration(),
+    provideNgxUi({ mode: 'dark', modes: ['light', 'dark'] }),
+    { provide: TitleStrategy, useClass: SiteTitleStrategy },
+  ],
 };

@@ -11,7 +11,6 @@
 			"projectType": "application",
 			"schematics": {
 				"@schematics/angular:component": {
-					"changeDetection": "OnPush",
 					"type": "component",
 					"skipTests": true,
 					"style": "scss"
@@ -49,51 +48,58 @@
 						"assets": [
 							{
 								"glob": "**/*",
-								"input": "src/assets"
+								"input": "assets",
+								"output": "/assets/"
+							},
+							{
+								"glob": "**/*",
+								"input": "src/assets",
+								"output": "/assets/"
+							},
+							{
+								"glob": "intake-*.mjs",
+								"input": ".",
+								"output": "/",
+								"ignore": [
+									"intake-pages.mjs"
+								]
 							}
 						],
 						"styles": [
-						"node_modules/leaflet/dist/leaflet.css",
-						"node_modules/leaflet.markercluster/dist/MarkerCluster.css",
-						"node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css",
-						"src/styles.scss"
-					],
-						"allowedCommonJsDependencies": [
-							"leaflet",
-							"leaflet.markercluster",
-							"pdfmake/build/pdfmake",
-							"pdfmake/build/vfs_fonts"
+							"node_modules/@wawjs/ngx-ui/styles.css",
+							"src/styles.scss"
 						],
 						"server": "src/main.server.ts",
-						"outputMode": "server",
+						"outputMode": "static",
 						"security": {
-							"allowedHosts": []
-						},
-						"ssr": {
-							"entry": "src/server.ts"
+							"allowedHosts": [
+								"localhost"
+							]
 						}
 					},
 					"configurations": {
 						"production": {
-							"fileReplacements": [
-								{
-									"replace": "src/environments/environment.ts",
-									"with": "src/environments/environment.prod.ts"
-								}
-							],
 							"budgets": [
 								{
 									"type": "initial",
-									"maximumWarning": "650kB",
+									"maximumWarning": "500kB",
 									"maximumError": "1MB"
 								},
 								{
 									"type": "anyComponentStyle",
-									"maximumWarning": "25kB",
-									"maximumError": "50kB"
+									"maximumWarning": "4kB",
+									"maximumError": "8kB"
 								}
 							],
-							"outputHashing": "all"
+							"outputHashing": "all",
+							"optimization": {
+								"scripts": true,
+								"styles": {
+									"minify": true,
+									"inlineCritical": false
+								},
+								"fonts": false
+							}
 						},
 						"development": {
 							"optimization": false,
@@ -105,6 +111,9 @@
 				},
 				"serve": {
 					"builder": "@angular/build:dev-server",
+					"options": {
+						"prebundle": false
+					},
 					"configurations": {
 						"production": {
 							"buildTarget": "app:build:production"
