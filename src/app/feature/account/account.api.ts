@@ -1,10 +1,12 @@
 import {
 	getAuth, GoogleAuthProvider, linkWithPopup, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut, User,
 } from 'firebase/auth';
-import { doc, getDoc, getFirestore, serverTimestamp, writeBatch } from 'firebase/firestore/lite';
+import {
+	collection, doc, getDoc, getDocs, getFirestore, query, serverTimestamp, Timestamp, where, writeBatch,
+} from 'firebase/firestore/lite';
 import { firebaseApp } from '../firebase/firebase.api';
-import { ProfileEntry } from '../intake/intake.interface';
-import { AccountUser, BusinessEntry, BusinessForm, Role, WorkerForm } from './account.interface';
+import { EntryStatus, JobFields, ProfileEntry } from '../intake/intake.interface';
+import { AccountUser, BusinessEntry, BusinessForm, OwnJob, Role, WorkerForm } from './account.interface';
 
 const auth = () => getAuth(firebaseApp());
 const db = () => getFirestore(firebaseApp());
@@ -127,6 +129,41 @@ export async function saveBusiness(uid: string, { values, contact }: BusinessFor
 		if (existing) batch.update(ref, { ...entry, updated: serverTimestamp() });
 		else batch.set(ref, { ...entry, created: serverTimestamp() });
 		await batch.commit();
+	} catch (error) {
+		throw failure(error);
+	}
+}
+
+const time = (value: unknown): number => value instanceof Timestamp ? value.toMillis() : 0;
+
+/** Jobs this business posted, newest first. */
+export async function loadJobs(uid: string): Promise<OwnJob[]> {
+	try {
+		const snapshot = await getDocs(query(collection(db(), 'jobs'), where('uid', '==', uid)));
+		return snapshot.docs
+			.sort((a, b) => time(b.data()['created']) - time(a.data()['created']))
+			.map((entry) => {
+				const { status, uid: _uid, company: _company, category: _category, created: _created, updated: _updated, ...fields } = entry.data();
+				return { ...(fields as JobFields), id: entry.id, status: status as EntryStatus };
+			});
+	} catch (error) {
+		throw failure(error);
+	}
+}
+
+/**
+ * Creates or edits a job. The business name and category come from the business profile, and every
+ * save goes back to the team for review before the job shows on /jobs/.
+ */
+export async function saveJob(uid: string, id: string | null, job: JobFields, business: BusinessEntry): Promise<string> {
+	try {
+		const ref = id ? doc(db(), 'jobs', id) : doc(collection(db(), 'jobs'));
+		const entry = { ...job, company: business.company, category: business.sector, uid, status: 'new' };
+		const batch = writeBatch(db());
+		if (id) batch.update(ref, { ...entry, updated: serverTimestamp() });
+		else batch.set(ref, { ...entry, created: serverTimestamp() });
+		await batch.commit();
+		return ref.id;
 	} catch (error) {
 		throw failure(error);
 	}

@@ -1,5 +1,5 @@
 import {
-  businessNeeds, budgets, jobGroups, levels, personTypes, requestKinds, serviceTypes, workFormats,
+  businessNeeds, budgets, jobGroups, levels, personTypes, requestKinds, serviceTypes, teamRoles, workFormats,
 } from './intake-options.mjs';
 
 function checks(name, options, type = 'checkbox') {
@@ -48,6 +48,29 @@ export function contactForm() {
     <label>Повідомлення <span class="required">*</span><textarea name="description" maxlength="1100" rows="5" required></textarea></label>
     ${contactHint}
     ${submit('Надіслати повідомлення')}
+  `);
+}
+
+/** The team form on /students/. `?role=<id>` pre-checks a role; the idea field shows for an own project. */
+export function teamForm() {
+  return form('team', `
+    <div class="form-grid">
+      <label>Ваше ім’я <span class="required">*</span><input name="name" autocomplete="name" maxlength="80" required></label>
+      <label>Досвід <span class="required">*</span><select name="level" required><option value="">Оберіть варіант</option>${choices(levels)}</select></label>
+    </div>
+    <p id="roles-hint" class="hint">Що хочете робити? Оберіть від однієї до трьох ролей. <span class="required">*</span></p>
+    <div role="group" aria-labelledby="roles-hint" data-required-group="roles" data-max="3" data-group-error="Оберіть від однієї до трьох ролей.">${checks('roles', teamRoles)}</div>
+    <label data-idea hidden>Ваша ідея <span class="required">*</span>
+      <textarea name="idea" maxlength="800" rows="4" disabled placeholder="Що хочете зробити і якому бізнесу це допоможе"></textarea>
+    </label>
+    <div class="form-grid">
+      <label>Годин на тиждень <span class="hint">необов’язково</span><input name="hours" type="number" min="1" max="60" step="1" inputmode="numeric"></label>
+      <label>Навчальний заклад <span class="hint">необов’язково</span><input name="school" maxlength="120" placeholder="Наприклад, ПДАТУ, 3 курс"></label>
+    </div>
+    <label>Портфоліо, GitHub або Behance <span class="hint">необов’язково</span><input type="url" name="portfolio" maxlength="220" placeholder="https://"></label>
+    <label>Телефон, email або Telegram <span class="required">*</span><input name="contact" maxlength="120" required></label>
+    ${contactHint}
+    ${submit('Надіслати заявку')}
   `);
 }
 
@@ -160,7 +183,7 @@ function profile() {
 
 function directory() {
   const title = 'Працівники';
-  const lead = 'Студенти й люди, які шукають роботу в Кам’янці-Подільському. Щоб познайомитися, надішліть команді короткий опис задачі.';
+  const lead = 'Студенти й люди, які шукають роботу в Кам’янці-Подільському. Кожен профіль спершу перевіряє команда. Щоб познайомитися, надішліть короткий опис задачі.';
   const body = `<div data-directory class="directory">
     <div class="form-grid directory-filter">
       <label>Пошук за навичкою чи іменем<input type="search" data-search disabled placeholder="Наприклад, Figma"></label>
@@ -169,6 +192,29 @@ function directory() {
     <p data-status class="form-status" role="status">Завантажуємо профілі…</p>
     <ul class="grid talent-list" data-profiles></ul>
     <div class="actions"><a class="button" href="/business-request/">Знайти працівника</a><a class="secondary" href="/student-profile/">Приєднатися до списку</a></div>
+  </div>`;
+  return { title, lead, main: frame(title, lead, body), intake: true };
+}
+
+function jobFilterChoices() {
+  return jobGroups.map((group) => `<option value="${group.id}">${group.title}</option>`).join('');
+}
+
+function jobsBoard() {
+  const title = 'Вакансії в Кам’янці-Подільському';
+  const lead = 'Робота від місцевого бізнесу: для студентів, випускників і всіх, хто шукає роботу в місті. Кожну вакансію спершу перевіряє команда IT Kamianets.';
+  const body = `<div data-jobs class="directory">
+    <div class="form-grid directory-filter">
+      <label>Напрям<select data-group disabled><option value="">Усі напрями</option>${jobFilterChoices()}</select></label>
+      <label>Формат роботи<select data-format disabled><option value="">Усі формати</option>${choices(workFormats)}</select></label>
+    </div>
+    <p data-status class="form-status" role="status">Завантажуємо вакансії…</p>
+    <ul class="grid talent-list" data-list></ul>
+    <div data-empty class="form-note empty-note" hidden>
+      <p>Вакансій поки немає. Ми показуємо вакансію тут після перевірки.</p>
+      <div class="inline-links"><a href="/profile/">Я бізнес: додати вакансію</a><a href="/student-profile/">Я шукаю роботу: заповнити анкету</a></div>
+    </div>
+    <div class="actions"><a class="button" href="/profile/">Додати вакансію</a><a class="secondary" href="/students/">Студентам і тим, хто шукає роботу</a></div>
   </div>`;
   return { title, lead, main: frame(title, lead, body), intake: true };
 }
@@ -184,5 +230,6 @@ export const intakePages = [
   ['business-request', business()],
   ['student-profile', profile()],
   ['businesses/employees', directory()],
+  ['jobs', jobsBoard()],
   ['hide-profile', hide()],
 ];

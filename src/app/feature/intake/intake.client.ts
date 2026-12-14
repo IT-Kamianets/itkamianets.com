@@ -1,7 +1,12 @@
-import { hideOwnProfiles, publicProfiles, saveProfile, sendMessage, sendRequest } from './intake.api';
-import { jobTypes, levels, workFormats } from './intake.data';
-import { IntakeKind, PublicProfile } from './intake.interface';
-import { FormValues, InputError, labelList, prepareMessage, prepareProfile, prepareRequest } from './intake.utils';
+import {
+	hideOwnProfiles, publicJobs, publicProfiles, saveProfile, sendMessage, sendRequest, sendTeamApplication,
+} from './intake.api';
+import { jobTypes, levels, teamRoles, workFormats } from './intake.data';
+import { IntakeKind, PublicJob, PublicProfile } from './intake.interface';
+import {
+	filterJobs, FormValues, InputError, jobFacts, jobMessage, labelList, prepareMessage, prepareProfile, prepareRequest,
+	prepareTeamApplication,
+} from './intake.utils';
 
 function message(status: Element, text: string, error = false): void {
 	status.textContent = text;
@@ -23,7 +28,8 @@ function validGroups(form: HTMLFormElement, status: Element): boolean {
 		const checked = group.querySelectorAll(':checked').length;
 		const max = Number(group.dataset['max'] ?? Infinity);
 		if (!checked || checked > max) {
-			message(status, group.dataset['requiredGroup'] === 'jobTypes' ? 'Оберіть від одного до п’яти типів роботи.' : 'Оберіть щонайменше один формат роботи.', true);
+			const name = group.dataset['requiredGroup'];
+			message(status, group.dataset['groupError'] ?? (name === 'jobTypes' ? 'Оберіть від одного до п’яти типів роботи.' : 'Оберіть щонайменше один формат роботи.'), true);
 			group.querySelector('details')?.setAttribute('open', '');
 			group.querySelector('input')?.focus();
 			return false;
@@ -51,8 +57,39 @@ function connectKindSwitch(form: HTMLFormElement): void {
 	update();
 }
 
+/** Team form: `?role=<id>` pre-checks a role, and the idea field is asked only for an own project. */
+function connectTeamForm(form: HTMLFormElement): void {
+	const roles = [...form.querySelectorAll<HTMLInputElement>('input[name=roles]')];
+	const idea = form.querySelector<HTMLElement>('[data-idea]');
+	const field = idea?.querySelector('textarea');
+	if (!roles.length || !idea || !field) return;
+	const wanted = new URLSearchParams(location.search).get('role');
+	if (wanted && Object.hasOwn(teamRoles, wanted)) {
+		const role = roles.find((input) => input.value === wanted);
+		if (role) role.checked = true;
+	}
+	const update = () => {
+		const own = roles.some((input) => input.value === 'own-project' && input.checked);
+		idea.hidden = !own;
+		field.disabled = !own;
+		field.required = own;
+	};
+	for (const input of roles) input.addEventListener('change', update);
+	update();
+}
+
+/** Contact form opened from a job card: start the message with the job, so the team knows which one. */
+function prefillJob(form: HTMLFormElement): void {
+	const params = new URLSearchParams(location.search);
+	const job = params.get('job');
+	const field = form.querySelector<HTMLTextAreaElement>('textarea[name=description]');
+	if (!job || !field || field.value) return;
+	field.value = jobMessage(job, params.get('title') ?? '');
+}
+
 async function send(kind: IntakeKind, data: FormValues): Promise<string> {
 	if (kind === 'messages') return sendMessage(prepareMessage(data));
+	if (kind === 'team') return sendTeamApplication(prepareTeamApplication(data));
 	if (kind === 'requests') return sendRequest(prepareRequest(data));
 	if (kind === 'profiles') return saveProfile(prepareProfile(data));
 	const hidden = await hideOwnProfiles();
@@ -61,6 +98,7 @@ async function send(kind: IntakeKind, data: FormValues): Promise<string> {
 
 function done(form: HTMLFormElement, kind: IntakeKind, status: Element, result: string, publish: boolean): void {
 	if (kind === 'hide-profile') return message(status, result);
+	if (kind === 'team') return message(status, 'Заявку надіслано. Команда перегляне її й напише вам за вказаним контактом.');
 	if (kind !== 'profiles') return message(status, 'Заявку надіслано. Команда зв’яжеться з вами за вказаним контактом.');
 	message(status, publish ? 'Профіль збережено. Він з’явиться в каталозі після перевірки командою.' : 'Профіль збережено для команди IT Kamianets.');
 	const detail = form.querySelector<HTMLElement>('[data-profile-result]');
@@ -79,6 +117,8 @@ function enableForm(form: HTMLFormElement): void {
 	const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
 	const candidate = new URLSearchParams(location.search).get('student') ?? '';
 	connectKindSwitch(form);
+	if (kind === 'team') connectTeamForm(form);
+	if (kind === 'messages') prefillJob(form);
 	if (kind === 'requests' && candidate) {
 		const note = form.querySelector<HTMLElement>('[data-candidate]');
 		if (note) {
@@ -168,9 +208,52 @@ async function enableDirectory(directory: HTMLElement): Promise<void> {
 	}
 }
 
+function jobCard(job: PublicJob): HTMLElement {
+	const facts = jobFacts(job);
+	const item = element('li', '', 'card job-card');
+	item.append(element('p', jobTypes[job.jobType] ?? '', 'eyebrow'), element('h2', job.jobTitle), element('p', facts.business));
+	if (facts.terms) item.append(element('p', facts.terms));
+	if (job.duties) item.append(element('p', job.duties, 'job-duties'));
+	if (facts.date) {
+		const date = element('time', 'Додано ' + facts.date);
+		date.setAttribute('datetime', job.created!.toISOString());
+		item.append(date);
+	}
+	const apply = element('a', 'Цікавить ця робота', 'button') as HTMLAnchorElement;
+	apply.href = '/contact/?' + new URLSearchParams({ job: job.id, title: job.jobTitle }).toString() + '#message';
+	item.append(apply);
+	return item;
+}
+
+async function enableJobs(board: HTMLElement): Promise<void> {
+	const status = board.querySelector('[data-status]')!;
+	const group = board.querySelector<HTMLSelectElement>('[data-group]')!;
+	const format = board.querySelector<HTMLSelectElement>('[data-format]')!;
+	const list = board.querySelector('[data-list]')!;
+	const empty = board.querySelector<HTMLElement>('[data-empty]')!;
+	try {
+		const jobs = await publicJobs();
+		const filter = () => {
+			const matches = filterJobs(jobs, group.value, format.value);
+			list.replaceChildren(...matches.map(jobCard));
+			message(status, !jobs.length ? '' : matches.length ? 'Вакансій знайдено: ' + matches.length : 'Немає вакансій за цими умовами.');
+		};
+		empty.hidden = jobs.length > 0;
+		group.disabled = format.disabled = jobs.length === 0;
+		group.addEventListener('change', filter);
+		format.addEventListener('change', filter);
+		filter();
+	} catch (error) {
+		console.error(error);
+		message(status, 'Не вдалося завантажити вакансії. Оновіть сторінку або спробуйте пізніше.', true);
+	}
+}
+
 export function connectIntake(root: HTMLElement): void {
 	const form = root.querySelector<HTMLFormElement>('[data-intake]');
 	const directory = root.querySelector<HTMLElement>('[data-directory]');
+	const jobs = root.querySelector<HTMLElement>('[data-jobs]');
 	if (form) enableForm(form);
 	if (directory) void enableDirectory(directory);
+	if (jobs) void enableJobs(jobs);
 }

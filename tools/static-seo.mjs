@@ -28,9 +28,8 @@ await copyFile(new URL('../CNAME', import.meta.url), asset('/CNAME'));
 await writeFile(asset('/.nojekyll'), '');
 
 const oldRoutes = {
-  'our-work': '/students/#directions',
+  'our-work': '/students/',
   grants: '/businesses/#grants',
-  projects: '/businesses/projects/',
   'students-directory': '/businesses/employees/',
   contacts: '/contact/',
   hackathon: '/hackathons/',

@@ -1,5 +1,6 @@
 import { businessSectors } from '../intake/intake.data';
 import { contact, FormValues, one, text, webAddress } from '../intake/intake.utils';
+import { EntryStatus } from '../intake/intake.interface';
 import { BusinessForm } from './account.interface';
 
 /** Reads a form into one string per field, or every value of a repeated field (checkboxes). */
@@ -25,4 +26,11 @@ export function prepareBusiness(data: FormValues): BusinessForm {
 		},
 		contact: contact(data),
 	};
+}
+
+/** What the owner of a job sees next to it. Only the team publishes or rejects a job. */
+export function jobStatusLabel(status: EntryStatus): string {
+	if (status === 'approved') return 'Опубліковано';
+	if (status === 'rejected') return 'Не опубліковано, команда напише вам';
+	return 'На перевірці';
 }

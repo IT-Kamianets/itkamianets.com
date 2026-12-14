@@ -1,10 +1,10 @@
-import { afterNextRender, Component, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AccountUser, BusinessForm, Role, WorkerForm } from '../../feature/account/account.interface';
+import { AccountUser, BusinessForm, OwnJob, Role, WorkerForm } from '../../feature/account/account.interface';
 import { AccountService } from '../../feature/account/account.service';
-import { formValues, prepareBusiness } from '../../feature/account/account.utils';
+import { formValues, jobStatusLabel, prepareBusiness } from '../../feature/account/account.utils';
 import { businessSectors, jobTypeGroups, levels, personTypes, workFormats } from '../../feature/intake/intake.data';
-import { prepareProfile } from '../../feature/intake/intake.utils';
+import { prepareJob, prepareProfile } from '../../feature/intake/intake.utils';
 
 type Step = 'loading' | 'choose' | Role;
 
@@ -24,6 +24,19 @@ export class Profile {
 	protected readonly busy = signal(false);
 	protected readonly status = signal('');
 	protected readonly error = signal(false);
+
+	/** Jobs of a business: null until loaded. `editing` is the job in the form, `new` for a blank one. */
+	protected readonly jobs = signal<OwnJob[] | null>(null);
+	protected readonly editing = signal<OwnJob | 'new' | null>(null);
+	/** One entry, so the form is built again for every job that opens in it. */
+	protected readonly drafts = computed(() => {
+		const job = this.editing();
+		return job ? [{ key: job === 'new' ? 'new' : job.id, job: job === 'new' ? null : job }] : [];
+	});
+	protected readonly jobBusy = signal(false);
+	protected readonly jobStatus = signal('');
+	protected readonly jobError = signal(false);
+	protected readonly statusLabel = jobStatusLabel;
 
 	protected readonly options = {
 		groups: jobTypeGroups.map((group) => ({ id: group.id, title: group.title, entries: Object.entries(group.types) })),
@@ -56,7 +69,10 @@ export class Profile {
 	private async open(role: Role): Promise<void> {
 		const uid = this.user()!.uid;
 		if (role === 'worker') this.worker.set(await this.account.worker(uid));
-		else this.business.set(await this.account.business(uid));
+		else {
+			this.business.set(await this.account.business(uid));
+			if (this.business()) this.jobs.set(await this.account.jobs(uid));
+		}
 		this.status.set('');
 		this.step.set(role);
 	}
@@ -103,12 +119,54 @@ export class Profile {
 				const entry = prepareBusiness(data);
 				await this.account.saveBusiness(uid, entry, this.business() !== null);
 				this.business.set(entry);
+				if (!this.jobs()) this.jobs.set(await this.account.jobs(uid));
 				this.status.set('Дані бізнесу збережено.');
 			}
 			this.busy.set(false);
 		} catch (error) {
 			this.report(error);
 		}
+	}
+
+	protected newJob(): void {
+		this.jobStatus.set('');
+		this.jobError.set(false);
+		this.editing.set('new');
+	}
+
+	protected editJob(job: OwnJob): void {
+		this.jobStatus.set('');
+		this.jobError.set(false);
+		this.editing.set(job);
+	}
+
+	protected cancelJob(): void {
+		this.jobStatus.set('');
+		this.editing.set(null);
+	}
+
+	protected async saveJob(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		const form = event.target as HTMLFormElement;
+		const uid = this.user()!.uid;
+		const business = this.business();
+		const editing = this.editing();
+		if (!business || !editing) return;
+		this.jobBusy.set(true);
+		this.jobError.set(false);
+		this.jobStatus.set('Зберігаємо…');
+		try {
+			const job = prepareJob(formValues(form));
+			const id = await this.account.saveJob(uid, editing === 'new' ? null : editing.id, job, business.values);
+			const saved: OwnJob = { ...job, id, status: 'new' };
+			this.jobs.update((jobs) => [saved, ...(jobs ?? []).filter((entry) => entry.id !== id)]);
+			this.editing.set(null);
+			this.jobStatus.set('Вакансію збережено. Вона з’явиться на сторінці вакансій після перевірки командою.');
+		} catch (error) {
+			this.jobError.set(true);
+			this.jobStatus.set(error instanceof Error ? error.message : 'Щось пішло не так. Спробуйте пізніше.');
+		}
+		this.jobBusy.set(false);
 	}
 
 	protected async signOut(): Promise<void> {

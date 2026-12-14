@@ -1,7 +1,10 @@
 import {
-	budgets, businessNeeds, jobTypes, Labels, levels, personTypes, requestKinds, services, workFormats,
+	budgets, businessNeeds, businessSectors, jobTypeGroups, jobTypes, Labels, levels, personTypes, requestKinds, services,
+	teamRoles, workFormats,
 } from './intake.data';
-import { MessageEntry, Prepared, ProfileEntry, RequestEntry, RequestKind } from './intake.interface';
+import {
+	JobFields, MessageEntry, Prepared, ProfileEntry, PublicJob, RequestEntry, RequestKind, TeamApplicationEntry,
+} from './intake.interface';
 
 /** Form values: one string per field, or every value of a repeated field (checkboxes). */
 export type FormValues = Readonly<Record<string, string | readonly string[]>>;
@@ -75,6 +78,24 @@ export function prepareMessage(data: FormValues): Prepared<MessageEntry> {
 	};
 }
 
+const noJob: JobFields = {
+	jobType: '', jobTitle: '', duties: '', formats: [], pay: '', headcount: null, noExperience: false, grantHelp: false,
+};
+
+/** The job fields of the request form and of the job form on /profile/. */
+export function prepareJob(data: FormValues): JobFields {
+	return {
+		jobType: one(data, 'jobType', jobTypes),
+		jobTitle: text(data, 'jobTitle', 100, 'Назва посади', true),
+		duties: text(data, 'duties', 1100, 'Обов’язки й умови', true),
+		formats: many(data, 'formats', workFormats),
+		pay: text(data, 'pay', 80, 'Оплата'),
+		headcount: count(data, 'headcount', 50, 'Вкажіть від 1 до 50 людей.'),
+		noExperience: flag(data, 'noExperience'),
+		grantHelp: flag(data, 'grantHelp'),
+	};
+}
+
 export function prepareRequest(data: FormValues): Prepared<RequestEntry> {
 	const kind = one(data, 'kind', requestKinds) as RequestKind;
 	const job = kind === 'job';
@@ -86,14 +107,7 @@ export function prepareRequest(data: FormValues): Prepared<RequestEntry> {
 			company: text(data, 'company', 100, 'Назва бізнесу', true),
 			name: text(data, 'name', 80, 'Ім’я', true),
 			candidate: text(data, 'candidate', 40, 'Профіль'),
-			jobType: job ? one(data, 'jobType', jobTypes) : '',
-			jobTitle: job ? text(data, 'jobTitle', 100, 'Назва посади', true) : '',
-			duties: job ? text(data, 'duties', 1100, 'Обов’язки й умови', true) : '',
-			formats: job ? many(data, 'formats', workFormats) : [],
-			pay: job ? text(data, 'pay', 80, 'Оплата') : '',
-			headcount: job ? count(data, 'headcount', 50, 'Вкажіть від 1 до 50 людей.') : null,
-			noExperience: job && flag(data, 'noExperience'),
-			grantHelp: job && flag(data, 'grantHelp'),
+			...(job ? prepareJob(data) : noJob),
 			needs: software ? many(data, 'needs', businessNeeds) : [],
 			description: software ? text(data, 'description', 1100, 'Задача', true) : '',
 			website: software ? webAddress(data, 'website', 200, 'Сайт бізнесу') : '',
@@ -125,6 +139,51 @@ export function prepareProfile(data: FormValues): Prepared<ProfileEntry> {
 		throw new InputError('Перенесіть контактні дані в поле для команди, щоб вони не з’явилися в каталозі.');
 	}
 	return { values, contact: contact(data) };
+}
+
+export function prepareTeamApplication(data: FormValues): Prepared<TeamApplicationEntry> {
+	const roles = many(data, 'roles', teamRoles, 1, 3);
+	return {
+		values: {
+			name: text(data, 'name', 80, 'Ім’я', true),
+			roles,
+			level: one(data, 'level', levels),
+			hours: count(data, 'hours', 60, 'Вкажіть від 1 до 60 годин на тиждень.'),
+			idea: roles.includes('own-project') ? text(data, 'idea', 800, 'Ваша ідея', true) : '',
+			portfolio: webAddress(data, 'portfolio', 220, 'Портфоліо'),
+			school: text(data, 'school', 120, 'Навчальний заклад'),
+		},
+		contact: contact(data),
+	};
+}
+
+/** Job types of a group from the job types catalog, or every type when no group is chosen. */
+function typesOf(group: string): readonly string[] | null {
+	const found = jobTypeGroups.find(({ id }) => id === group);
+	return found ? Object.keys(found.types) : null;
+}
+
+/** Jobs that match the chosen job type group and work format (empty means any). */
+export function filterJobs(jobs: readonly PublicJob[], group: string, format: string): PublicJob[] {
+	const types = typesOf(group);
+	return jobs.filter((job) => (!types || types.includes(job.jobType)) && (!format || job.formats.includes(format)));
+}
+
+const jobDate = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone: 'Europe/Kyiv' });
+
+/** The short lines of a job card: who posts it, the conditions and the date. */
+export function jobFacts(job: PublicJob): { business: string; terms: string; date: string } {
+	return {
+		business: [job.company, businessSectors[job.category]].filter(Boolean).join(' · '),
+		terms: [labelList(job.formats, workFormats), job.pay, job.noExperience && 'без досвіду'].filter(Boolean).join(' · '),
+		date: job.created ? jobDate.format(job.created) : '',
+	};
+}
+
+/** The message the contact form starts with when a person asks about a job. */
+export function jobMessage(id: string, title: string): string {
+	const name = title.trim().slice(0, 100);
+	return `Мене цікавить вакансія${name ? ' «' + name + '»' : ''} (код ${id.slice(0, 40)}). Коротко про себе: `;
 }
 
 /** Labels of the chosen values, in catalog order, joined for display. */

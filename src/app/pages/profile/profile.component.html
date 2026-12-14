@@ -164,10 +164,83 @@
 					<p class="form-status" role="status" [attr.data-error]="error() ? '' : null">{{ status() }}</p>
 				</div>
 			</form>
+			<section class="account-jobs" aria-labelledby="jobs-title">
+				<h2 id="jobs-title">Мої вакансії</h2>
+				<p class="account-note">Нову вакансію і кожну зміну спершу перевіряє команда. Потім вакансія з’являється на сторінці <a routerLink="/jobs">вакансій</a>.</p>
+				@if (!business()) {
+					<p class="form-note">Спершу збережіть дані бізнесу вище, потім додайте вакансію.</p>
+				} @else {
+					@if (jobs(); as list) {
+						@if (list.length) {
+							<ul class="own-jobs">
+								@for (job of list; track job.id) {
+									<li class="card own-job">
+										<div><h3>{{ job.jobTitle }}</h3><p>{{ statusLabel(job.status) }}</p></div>
+										<button class="link-button" type="button" (click)="editJob(job)" [disabled]="jobBusy()">Редагувати</button>
+									</li>
+								}
+							</ul>
+						} @else {
+							<p class="account-note">Вакансій ще немає.</p>
+						}
+					}
+					@for (draft of drafts(); track draft.key) {
+						<form class="intake-form job-form" (submit)="saveJob($event)">
+							<fieldset>
+								<legend>{{ draft.job ? 'Редагувати вакансію' : 'Нова вакансія' }}</legend>
+								<div class="form-grid">
+									<label>Тип роботи <span class="required">*</span>
+										<select name="jobType" required>
+											<option value="">Оберіть варіант</option>
+											@for (group of options.groups; track group.id) {
+												<optgroup [label]="group.title">
+													@for (type of group.entries; track type[0]) {
+														<option [value]="type[0]" [selected]="draft.job?.jobType === type[0]">{{ type[1] }}</option>
+													}
+												</optgroup>
+											}
+										</select>
+									</label>
+									<label>Назва посади <span class="required">*</span>
+										<input name="jobTitle" maxlength="100" required placeholder="Наприклад, офіціант у кав’ярню" [value]="draft.job?.jobTitle ?? ''">
+									</label>
+								</div>
+								<label>Обов’язки й умови <span class="required">*</span>
+									<textarea name="duties" maxlength="1100" rows="4" required placeholder="Що робитиме людина, графік, де працювати" [value]="draft.job?.duties ?? ''"></textarea>
+								</label>
+								<p id="job-formats" class="hint">Формат роботи</p>
+								<div role="group" aria-labelledby="job-formats" class="check-grid">
+									@for (option of options.formats; track option[0]) {
+										<label class="check"><input type="checkbox" name="formats" [value]="option[0]" [checked]="has(draft.job?.formats, option[0])"><span>{{ option[1] }}</span></label>
+									}
+								</div>
+								<div class="form-grid">
+									<label>Оплата <span class="hint">необов’язково</span>
+										<input name="pay" maxlength="80" placeholder="Наприклад, 15 000–20 000 грн" [value]="draft.job?.pay ?? ''">
+									</label>
+									<label>Скільки людей потрібно <span class="hint">необов’язково</span>
+										<input name="headcount" type="number" min="1" max="50" step="1" inputmode="numeric" [value]="draft.job?.headcount ?? ''">
+									</label>
+								</div>
+								<label class="check"><input type="checkbox" name="noExperience" [checked]="draft.job?.noExperience ?? false"><span>Підходить людина без досвіду, готові навчити</span></label>
+								<label class="check"><input type="checkbox" name="grantHelp" [checked]="draft.job?.grantHelp ?? false"><span>Хочу дізнатися про компенсацію від держави за нового працівника</span></label>
+								<p class="hint">Контакт у вакансії не показуємо. Команда знайомить вас із людиною сама.</p>
+							</fieldset>
+							<div class="form-actions">
+								<button class="button" type="submit" [disabled]="jobBusy()">Зберегти вакансію</button>
+								<button class="link-button" type="button" (click)="cancelJob()" [disabled]="jobBusy()">Скасувати</button>
+							</div>
+						</form>
+					} @empty {
+						<div class="actions"><button class="button" type="button" (click)="newJob()">Додати вакансію</button></div>
+					}
+					<p class="form-status" role="status" [attr.data-error]="jobError() ? '' : null">{{ jobStatus() }}</p>
+				}
+			</section>
 			<section class="account-next" aria-labelledby="next-title">
 				<h2 id="next-title">Що далі</h2>
 				<div class="actions">
-					<a class="button" routerLink="/business-request">Шукаю працівника, програму чи послугу</a>
+					<a class="button" routerLink="/business-request" [queryParams]="{ kind: 'software' }">Замовити програму або послугу</a>
 					<a class="secondary" routerLink="/businesses/employees">Переглянути працівників</a>
 				</div>
 			</section>

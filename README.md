@@ -19,6 +19,14 @@ npm.cmd start
 
 Open http://localhost:4200/. Forms and the workers directory talk to the live Firebase project, so a test entry lands in the real database.
 
+## Pages for people and businesses
+
+- `/students/`: what a student or job seeker can do here, the team form (`?role=own-project` pre-checks "own project" and asks for the idea), how it works and why stay in town.
+- `/businesses/`: find employees, create a job, order software or a service, projects by category.
+- `/jobs/`: approved jobs with filters by job type group and format. "Цікавить ця робота" opens `/contact/` with the job in the message.
+- `/projects/`: business categories, each empty for now (`noindex` until the first project is listed).
+- `/profile/` (business role): "Мої вакансії" lists the business's jobs with their review state, and a job form adds or edits one.
+
 ## Data and Firebase
 
 Forms write to Cloud Firestore in the Firebase project `it-kamianets`. The public web config is in `src/environments/environment.ts`. The security rules in `firestore.rules` protect the data:
@@ -27,13 +35,17 @@ Forms write to Cloud Firestore in the Firebase project `it-kamianets`. The publi
 - `profiles` hold the public part of a worker profile. The contact is in `profiles/{id}/private/contact`, which only the team reads. The directory shows a profile when its owner chose `public` and a moderator set `status` to `approved`.
 - `users/{uid}` keeps the role a signed-in person chose on `/profile/`: `worker` or `business`.
 - A worker edits the profile kept at `profiles/{uid}`; a business edits `businesses/{uid}`, which only the owner and the team read. Every edit sets `status` back to `new` for review.
+- `teamApplications` hold the team form on `/students/` (tester, developer, designer, content, own project). Any visitor can send one; only the team reads them.
+- `jobs` hold the jobs a business posts on `/profile/`. Only a Google user with the business role and saved business details can create or edit one; the business name and category are copied from `businesses/{uid}`, and there is no contact in a job. Every save sets `status` to `new`. `/jobs/` lists only jobs a moderator set to `approved` (index: `status` plus `created`, in `firestore.indexes.json`).
 - The team is every user with a document in `moderators/{uid}`.
+
+Nothing a visitor writes shows on the site until the team approves it. Until the moderation screen exists, moderators set `status` to `approved` in the Firebase console.
 
 Every visitor gets an anonymous Firebase account on the first submit. It ties a profile to the browser, so `/hide-profile/` can hide it later. Anonymous sign-in must be turned on in the Firebase console (Authentication, Sign-in method).
 
 `/sign-in/` signs in with Google (turn on the Google provider in the same place). A visitor who already sent a form keeps their anonymous id: it is linked to the Google account.
 
-Catalogs live in `src/data/catalog/`: job types, service types, form options, grants and shop groups. The page generator and the browser code read the same files.
+Catalogs live in `src/data/catalog/`: job types, service types, form options (with the team roles), business categories (`business-categories.json`, used by the business form, the jobs board and `/projects/`), grants and shop groups. The page generator and the browser code read the same files.
 
 ## Deploy
 
@@ -42,4 +54,8 @@ npm.cmd test
 npm.cmd run deploy
 ```
 
-`deploy` builds the site and publishes it with the Firestore rules to Firebase Hosting. Old URLs of the previous site redirect to their new pages (`firebase.json`).
+`deploy` builds the site and publishes it with the Firestore rules and indexes to Firebase Hosting. To publish only the rules or indexes:
+
+```powershell
+npx.cmd firebase deploy --only firestore:rules,firestore:indexes --project it-kamianets
+``` Old URLs of the previous site redirect to their new pages (`firebase.json`).

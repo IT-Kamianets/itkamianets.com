@@ -1,7 +1,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { board, directions, featured, leadership, team } from '../content.mjs';
+import {
+  board, businessPage, directions, featured, leadership, projectsPage as projectsCopy, studentPage, team,
+} from '../content.mjs';
 import { merchandise, news } from '../archive.mjs';
-import { contactForm, intakePages } from '../intake-pages.mjs';
+import { contactForm, intakePages, teamForm } from '../intake-pages.mjs';
+import { businessCategories } from '../intake-options.mjs';
 
 const file = (name) => new URL(name, import.meta.url);
 const gitHub = 'https://github.com/IT-Kamianets';
@@ -68,23 +71,50 @@ function home() {
   return { title, lead, main };
 }
 
-function directionPage(item) {
-  const student = item.slug === 'students';
-  const action = student ? 'student-profile' : 'business-request';
-  const actions = '<div class="actions">' +
-    link(internal(action), item.action, 'button') +
-    (student ? link(internal('hackathons'), 'Хакатони й командна практика', 'secondary') : '') +
-    '</div>';
-  const main = intro(item.headline, item.summary, item.audience) +
-    (student
-      ? section('Напрями роботи', topicCards(item.topics), 'directions')
-      : section('Проєкти й працівники', `<ul class="grid">
-          <li class="card"><h3>${link(internal(businessProjects), 'Проєкти')}</h3><p>Подивіться сайти й цифрові рішення, які ми вже зробили для місцевого бізнесу та організацій.</p></li>
-          <li class="card"><h3>${link(internal(employees), 'Працівники')}</h3><p>Знайдіть студента для стажування, разового проєкту або оплачуваної роботи.</p></li>
-        </ul>`, 'resources') + section('З чим можна працювати', topicCards(item.topics), 'topics')) +
-    section('З чого почати', `<ol class="steps">${item.steps.map((step) => `<li>${escape(step)}</li>`).join('')}</ol>${actions}`, 'start') +
-    (student ? '' : businessCollaboration());
-  return { title: item.headline, lead: item.summary, main };
+function actions(...links) {
+  return `<div class="actions">${links.join('')}</div>`;
+}
+
+/** Cards of what a visitor can do. `notes[index]` adds a small line of HTML under a card. */
+function offerCards(offers, notes = {}) {
+  return `<ul class="grid offer-grid">${offers.map(([title, copy, label, href], index) =>
+    `<li class="card offer"><h3>${escape(title)}</h3><p>${escape(copy)}</p>
+      ${link(href, label, 'more')}${notes[index] ? `<p class="offer-note">${notes[index]}</p>` : ''}</li>`,
+  ).join('')}</ul>`;
+}
+
+function stepList(steps) {
+  return `<ol class="steps">${steps.map((step) => `<li>${escape(step)}</li>`).join('')}</ol>`;
+}
+
+function studentsPage() {
+  const copy = studentPage;
+  const main = intro(copy.headline, copy.lead, copy.eyebrow).replace('</div>',
+    actions(link(internal('profile'), 'Створити профіль', 'button'), link(internal('jobs'), 'Переглянути вакансії', 'secondary')) + '</div>') +
+    section('Що можна зробити тут', offerCards(copy.offers, {
+      0: escape(copy.profileNote) + ' ' + link(internal('student-profile'), 'Відкрити анкету'),
+    }), 'offers') +
+    section('Приєднатися до команди', `<p class="long-copy">${escape(copy.team)}</p>${teamForm()}`, 'join-team') +
+    section('Як це працює', stepList(copy.steps), 'how') +
+    section('Чому варто лишитися в Кам’янці', topicCards(copy.whyStay) +
+      '<p class="section-link">' + link(internal('hackathons'), 'Хакатони й командна практика') + '</p>', 'why-stay');
+  return { title: copy.headline, lead: copy.lead, main, intake: true };
+}
+
+function businessesPage() {
+  const copy = businessPage;
+  const item = directions.find(({ slug }) => slug === 'businesses');
+  const main = intro(copy.headline, copy.lead, copy.eyebrow).replace('</div>',
+    actions(link(internal('profile'), 'Створити вакансію', 'button'), link(internal(employees), 'Переглянути працівників', 'secondary')) + '</div>') +
+    section('Що можна зробити тут', offerCards(copy.offers, {
+      1: escape(copy.jobNote) + ' ' + link('/business-request/?kind=job', 'Надіслати заявку'),
+      2: link(copy.serviceLink[1], copy.serviceLink[0]),
+    }), 'offers') +
+    section('Як це працює', stepList(copy.steps), 'how') +
+    section('З чим можна працювати', topicCards(item.topics) +
+      '<p class="section-link">' + link(internal(businessProjects), 'Наші готові роботи') + '</p>', 'topics') +
+    businessCollaboration();
+  return { title: copy.headline, lead: copy.lead, main };
 }
 
 function businessCollaboration() {
@@ -177,18 +207,23 @@ function hackathonsPage() {
     `<div class="actions">${link('/students/', 'Можливості для студентів', 'button')}${link('/businesses/projects/', 'Переглянути проєкти', 'secondary')}</div>`, 'practice') };
 }
 
-// Student projects that could help local businesses. Empty until the list is ready, so search engines skip it.
+// Projects grouped by the kind of business they help. Empty until the first project is listed, so search engines skip it.
 function studentProjectsPage() {
-  const title = 'Проєкти';
-  const lead = 'Тут з’являться проєкти студентів, які можуть стати в пригоді місцевому бізнесу.';
-  return { title, lead, noindex: true, main: intro(title, lead) };
+  const { title, lead, empty, call } = projectsCopy;
+  const cards = `<ul class="grid category-grid">${businessCategories.map(({ id, title: name, examples }) =>
+    `<li id="${escape(id)}" class="card category"><h3>${escape(name)}</h3>${examples ? `<p class="category-examples">${escape(examples)}</p>` : ''}
+      <p class="category-empty">${escape(empty)}</p></li>`,
+  ).join('')}</ul>`;
+  return { title, lead, noindex: true, main: intro(title, lead, 'Проєкти') +
+    section('Категорії бізнесу', cards, 'categories') +
+    section('Є ідея проєкту?', `<p class="long-copy">${escape(call)}</p>` +
+      actions(link('/students/?role=own-project#join-team', 'Запропонувати проєкт', 'button')), 'propose') };
 }
 
 const pages = [
   ['', home(), 'home', 'Історична вулиця та перехожі в Кам’янці-Подільському'],
-  ...directions.filter(({ slug }) => slug !== 'grants').map((item) => [
-    item.slug, directionPage(item), item.slug, item.slug === 'students' ? 'Студенти разом працюють за ноутбуком' : 'Підприємець і розробник обговорюють цифровий проєкт',
-  ]),
+  ['students', studentsPage(), 'students', 'Студенти разом працюють за ноутбуком'],
+  ['businesses', businessesPage(), 'businesses', 'Підприємець і розробник обговорюють цифровий проєкт'],
   [businessProjects, projectsPage(), 'projects', 'Ноутбук і телефон з ескізами вебпроєктів'],
   ['projects', studentProjectsPage(), 'projects', 'Ноутбук і телефон з ескізами вебпроєктів'],
   ['team', teamPage(), 'team', 'Ілюстрація командної зустрічі за круглим столом'],
@@ -201,6 +236,7 @@ const pages = [
       'business-request': ['business-request', 'Власник бізнесу записує ідею цифрового проєкту'],
       'student-profile': ['student-profile', 'Студент готує матеріали для портфоліо'],
       [employees]: ['directory', 'Картки портфоліо поруч із ноутбуком'],
+      jobs: ['directory', 'Картки портфоліо поруч із ноутбуком'],
       'hide-profile': ['privacy', 'Закритий блокнот і символ приватності'],
     }[slug];
     return [slug, page, image, alt];

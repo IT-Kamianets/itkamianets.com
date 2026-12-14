@@ -1,5 +1,6 @@
 import { Service, signal } from '@angular/core';
-import { AccountUser, BusinessForm, Role, WorkerForm } from './account.interface';
+import { JobFields } from '../intake/intake.interface';
+import { AccountUser, BusinessEntry, BusinessForm, OwnJob, Role, WorkerForm } from './account.interface';
 
 type Api = typeof import('./account.api');
 
@@ -61,5 +62,13 @@ export class AccountService {
 
 	async saveBusiness(uid: string, form: BusinessForm, existing: boolean): Promise<void> {
 		await (await this.load()).saveBusiness(uid, form, existing);
+	}
+
+	async jobs(uid: string): Promise<OwnJob[]> {
+		return (await this.load()).loadJobs(uid);
+	}
+
+	async saveJob(uid: string, id: string | null, job: JobFields, business: BusinessEntry): Promise<string> {
+		return (await this.load()).saveJob(uid, id, job, business);
 	}
 }

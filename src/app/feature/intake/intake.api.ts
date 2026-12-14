@@ -1,9 +1,11 @@
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import {
-	collection, doc, getDocs, getFirestore, query, serverTimestamp, where, writeBatch,
+	collection, doc, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, Timestamp, where, writeBatch,
 } from 'firebase/firestore/lite';
 import { firebaseApp as app } from '../firebase/firebase.api';
-import { MessageEntry, Prepared, ProfileEntry, PublicProfile, RequestEntry } from './intake.interface';
+import {
+	MessageEntry, Prepared, ProfileEntry, PublicJob, PublicProfile, RequestEntry, TeamApplicationEntry,
+} from './intake.interface';
 
 /**
  * Every write carries the visitor's user id, so the security rules can tie a profile to the browser
@@ -22,7 +24,7 @@ function failure(error: unknown): Error {
 	return new Error('Не вдалося надіслати дані. Спробуйте пізніше.');
 }
 
-async function save(name: 'messages' | 'requests', entry: Prepared<MessageEntry | RequestEntry>): Promise<string> {
+async function save(name: 'messages' | 'requests' | 'teamApplications', entry: Prepared<MessageEntry | RequestEntry | TeamApplicationEntry>): Promise<string> {
 	try {
 		const uid = await userId();
 		const db = getFirestore(app());
@@ -39,6 +41,8 @@ async function save(name: 'messages' | 'requests', entry: Prepared<MessageEntry 
 export const sendMessage = (entry: Prepared<MessageEntry>): Promise<string> => save('messages', entry);
 
 export const sendRequest = (entry: Prepared<RequestEntry>): Promise<string> => save('requests', entry);
+
+export const sendTeamApplication = (entry: Prepared<TeamApplicationEntry>): Promise<string> => save('teamApplications', entry);
 
 /** Saves a profile. The contact goes to a private subdocument that only the team can read. */
 export async function saveProfile({ values, contact }: Prepared<ProfileEntry>): Promise<string> {
@@ -78,4 +82,14 @@ export async function hideOwnProfiles(): Promise<number> {
 	} catch (error) {
 		throw failure(error);
 	}
+}
+
+/** The newest jobs the team approved. */
+export async function publicJobs(): Promise<PublicJob[]> {
+	const db = getFirestore(app());
+	const snapshot = await getDocs(query(collection(db, 'jobs'), where('status', '==', 'approved'), orderBy('created', 'desc'), limit(100)));
+	return snapshot.docs.map((entry) => {
+		const { created, uid: _uid, status: _status, updated: _updated, ...fields } = entry.data();
+		return { ...(fields as Omit<PublicJob, 'id' | 'created'>), id: entry.id, created: created instanceof Timestamp ? created.toDate() : null };
+	});
 }

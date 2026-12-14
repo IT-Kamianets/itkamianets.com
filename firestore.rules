@@ -3,7 +3,8 @@ rules_version = '2';
 // Visitors write form entries; only the team (a document in /moderators) reads them.
 // Public lists show profiles that a moderator approved and their owner chose to show.
 // People who sign in with Google keep a role in /users, and edit their own worker profile
-// (/profiles/{uid}) or business details (/businesses/{uid}).
+// (/profiles/{uid}) or business details (/businesses/{uid}). A business posts jobs in /jobs;
+// a job shows publicly only after a moderator sets its status to approved.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -97,6 +98,63 @@ service cloud.firestore {
         && list(request.resource.data, 'formats', 10)
         && list(request.resource.data, 'needs', 20);
       allow read, update, delete: if moderator();
+    }
+
+    match /teamApplications/{id} {
+      allow create: if newEntry(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'roles', 'level', 'hours', 'idea', 'portfolio', 'school',
+          'contact', 'uid', 'status', 'created'])
+        && str(request.resource.data, 'name', 80, true)
+        && list(request.resource.data, 'roles', 3) && request.resource.data.roles.size() > 0
+        && str(request.resource.data, 'level', 40, true)
+        && (request.resource.data.hours == null
+          || (request.resource.data.hours is int && request.resource.data.hours >= 1 && request.resource.data.hours <= 60))
+        && str(request.resource.data, 'idea', 800, false)
+        && str(request.resource.data, 'portfolio', 220, false)
+        && str(request.resource.data, 'school', 120, false);
+      allow read, update, delete: if moderator();
+    }
+
+    match /jobs/{id} {
+      function business() {
+        return get(/databases/$(database)/documents/businesses/$(request.auth.uid)).data;
+      }
+
+      // A Google user who chose the business role and saved the business details.
+      function businessOwner() {
+        return googleUser(request.auth.uid)
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'business'
+          && exists(/databases/$(database)/documents/businesses/$(request.auth.uid));
+      }
+
+      function jobFields(data) {
+        return data.keys().hasOnly(['jobType', 'jobTitle', 'duties', 'formats', 'pay', 'headcount', 'noExperience',
+          'grantHelp', 'company', 'category', 'uid', 'status', 'created', 'updated'])
+          && data.uid == request.auth.uid
+          && data.status == 'new'
+          && str(data, 'jobType', 40, true)
+          && str(data, 'jobTitle', 100, true)
+          && str(data, 'duties', 1100, true)
+          && list(data, 'formats', 10)
+          && str(data, 'pay', 80, false)
+          && (data.headcount == null || (data.headcount is int && data.headcount >= 1 && data.headcount <= 50))
+          && data.noExperience is bool
+          && data.grantHelp is bool
+          && data.company == business().company
+          && data.category == business().sector;
+      }
+
+      allow read: if resource.data.status == 'approved'
+        || (signedIn() && resource.data.uid == request.auth.uid) || moderator();
+      allow create: if businessOwner() && jobFields(request.resource.data)
+        && request.resource.data.created == request.time
+        && !('updated' in request.resource.data);
+      // Every change by the owner goes back to the team for review.
+      allow update: if moderator() || (businessOwner() && resource.data.uid == request.auth.uid
+        && jobFields(request.resource.data)
+        && request.resource.data.created == resource.data.created
+        && request.resource.data.updated == request.time);
+      allow delete: if moderator();
     }
 
     match /profiles/{id} {
