@@ -1,0 +1,176 @@
+<div class="wrap page-intro account-page">
+	<h1>Ваш профіль</h1>
+	@if (user(); as person) {
+		<div class="account-bar">
+			<p>Ви увійшли як <strong>{{ person.name || person.email }}</strong></p>
+			<div class="inline-links">
+				@if (step() === 'worker' || step() === 'business') {
+					<button class="link-button" type="button" (click)="changeRole()">Змінити роль</button>
+				}
+				<button class="link-button" type="button" (click)="signOut()">Вийти</button>
+			</div>
+		</div>
+	}
+</div>
+
+<div class="wrap intake-layout">
+	@switch (step()) {
+		@case ('loading') {
+			<p class="form-status" role="status" [attr.data-error]="error() ? '' : null">{{ status() || 'Завантажуємо профіль…' }}</p>
+		}
+		@case ('choose') {
+			<h2 class="choose-title">Хто ви?</h2>
+			<p class="lead">Від цього залежить, що ми запитаємо далі. Роль можна змінити будь-коли.</p>
+			<div class="grid role-grid">
+				<button class="card role-card" type="button" (click)="choose('worker')" [disabled]="busy()">
+					<h3>Шукаю роботу</h3>
+					<p>Студент, випускник або будь-хто, хто хоче працювати в Кам’янці-Подільському. Розкажіть, що вмієте, і бізнес зможе вас знайти.</p>
+				</button>
+				<button class="card role-card" type="button" (click)="choose('business')" [disabled]="busy()">
+					<h3>У мене бізнес</h3>
+					<p>Розкажіть про компанію. Так ми швидше підберемо працівників, студентський проєкт або послугу.</p>
+				</button>
+			</div>
+			<p class="form-status" role="status" [attr.data-error]="error() ? '' : null">{{ status() }}</p>
+		}
+		@case ('worker') {
+			<form class="intake-form" (submit)="save($event)">
+				<fieldset>
+					<legend>Про вас</legend>
+					<div class="form-grid">
+						<label>Ім’я для профілю <span class="required">*</span>
+							<input name="name" autocomplete="nickname" maxlength="70" required [value]="worker()?.values?.name ?? user()?.name ?? ''">
+						</label>
+						<label>Хто ви <span class="required">*</span>
+							<select name="personType" required>
+								<option value="">Оберіть варіант</option>
+								@for (option of options.people; track option[0]) {
+									<option [value]="option[0]" [selected]="worker()?.values?.personType === option[0]">{{ option[1] }}</option>
+								}
+							</select>
+						</label>
+					</div>
+					<label>Навчальний заклад <span class="hint">необов’язково</span>
+						<input name="school" maxlength="120" placeholder="Наприклад, ПДАТУ, 3 курс" [value]="worker()?.values?.school ?? ''">
+					</label>
+				</fieldset>
+				<fieldset>
+					<legend>Яку роботу шукаєте</legend>
+					<p id="types-hint" class="hint">Оберіть від одного до п’яти типів роботи. <span class="required">*</span></p>
+					<div role="group" aria-labelledby="types-hint" class="job-groups">
+						@for (group of options.groups; track group.id; let first = $first) {
+							<details class="job-group" [open]="first || chosenIn(group.entries)">
+								<summary>{{ group.title }}</summary>
+								<div class="check-grid">
+									@for (type of group.entries; track type[0]) {
+										<label class="check"><input type="checkbox" name="jobTypes" [value]="type[0]" [checked]="has(worker()?.values?.jobTypes, type[0])"><span>{{ type[1] }}</span></label>
+									}
+								</div>
+							</details>
+						}
+					</div>
+					<p id="formats-hint" class="hint">Формат роботи <span class="required">*</span></p>
+					<div role="group" aria-labelledby="formats-hint" class="check-grid">
+						@for (option of options.formats; track option[0]) {
+							<label class="check"><input type="checkbox" name="formats" [value]="option[0]" [checked]="has(worker()?.values?.formats, option[0])"><span>{{ option[1] }}</span></label>
+						}
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>Навички й доступність</legend>
+					<div class="form-grid">
+						<label>Досвід <span class="required">*</span>
+							<select name="level" required>
+								<option value="">Оберіть варіант</option>
+								@for (option of options.levels; track option[0]) {
+									<option [value]="option[0]" [selected]="worker()?.values?.level === option[0]">{{ option[1] }}</option>
+								}
+							</select>
+						</label>
+						<label>Годин на тиждень <span class="hint">необов’язково</span>
+							<input name="hours" type="number" min="1" max="60" step="1" inputmode="numeric" [value]="worker()?.values?.hours ?? ''">
+						</label>
+					</div>
+					<label>Очікувана оплата <span class="hint">необов’язково</span>
+						<input name="pay" maxlength="80" placeholder="Наприклад, від 12 000 грн" [value]="worker()?.values?.pay ?? ''">
+					</label>
+					<label>Ваші навички <span class="required">*</span>
+						<input name="skills" maxlength="150" required placeholder="Наприклад, HTML, Figma, робота з касою" [value]="worker()?.values?.skills ?? ''">
+					</label>
+					<label>Коротко про себе <span class="hint">необов’язково</span>
+						<textarea name="bio" maxlength="500" rows="3" [value]="worker()?.values?.bio ?? ''"></textarea>
+					</label>
+					<label>Портфоліо або GitHub <span class="hint">необов’язково</span>
+						<input type="url" name="portfolio" maxlength="220" placeholder="https://" [value]="worker()?.values?.portfolio ?? ''">
+					</label>
+				</fieldset>
+				<fieldset>
+					<legend>Контакт і видимість профілю</legend>
+					<label>Телефон, email або Telegram для команди <span class="required">*</span>
+						<input name="contact" maxlength="120" required autocomplete="tel" [value]="worker()?.contact ?? ''">
+					</label>
+					<label class="check"><input type="checkbox" name="publish" [checked]="worker()?.values?.publish ?? false"><span>Показувати мій профіль у відкритому каталозі після перевірки</span></label>
+					<p class="hint">У каталозі буде ім’я профілю, типи роботи, формат, досвід, доступність, навички, опис і портфоліо. Контакт отримує лише команда IT Kamianets, щоб познайомити вас із бізнесом.</p>
+				</fieldset>
+				<div class="form-actions">
+					<button class="button" type="submit" [disabled]="busy()">Зберегти профіль</button>
+					<p class="form-status" role="status" [attr.data-error]="error() ? '' : null">{{ status() }}</p>
+				</div>
+			</form>
+		}
+		@case ('business') {
+			<form class="intake-form" (submit)="save($event)">
+				<fieldset>
+					<legend>Про бізнес</legend>
+					<div class="form-grid">
+						<label>Назва бізнесу <span class="required">*</span>
+							<input name="company" autocomplete="organization" maxlength="100" required [value]="business()?.values?.company ?? ''">
+						</label>
+						<label>Сфера <span class="required">*</span>
+							<select name="sector" required>
+								<option value="">Оберіть варіант</option>
+								@for (option of options.sectors; track option[0]) {
+									<option [value]="option[0]" [selected]="business()?.values?.sector === option[0]">{{ option[1] }}</option>
+								}
+							</select>
+						</label>
+					</div>
+					<div class="form-grid">
+						<label>Адреса <span class="hint">необов’язково</span>
+							<input name="address" autocomplete="street-address" maxlength="150" placeholder="Наприклад, вул. Татарська, 4" [value]="business()?.values?.address ?? ''">
+						</label>
+						<label>Сайт або сторінка <span class="hint">необов’язково</span>
+							<input type="url" name="website" maxlength="200" placeholder="https://" [value]="business()?.values?.website ?? ''">
+						</label>
+					</div>
+					<label>Чим займається бізнес <span class="hint">необов’язково</span>
+						<textarea name="about" maxlength="600" rows="4" placeholder="Що продаєте чи робите, скільки людей у команді, з чим потрібна допомога" [value]="business()?.values?.about ?? ''"></textarea>
+					</label>
+				</fieldset>
+				<fieldset>
+					<legend>Як із вами зв’язатися</legend>
+					<div class="form-grid">
+						<label>Контактна особа <span class="required">*</span>
+							<input name="name" autocomplete="name" maxlength="80" required [value]="business()?.values?.name ?? user()?.name ?? ''">
+						</label>
+						<label>Телефон, email або Telegram <span class="required">*</span>
+							<input name="contact" maxlength="120" required autocomplete="tel" [value]="business()?.contact ?? ''">
+						</label>
+					</div>
+					<p class="hint">Ці дані бачить лише команда IT Kamianets.</p>
+				</fieldset>
+				<div class="form-actions">
+					<button class="button" type="submit" [disabled]="busy()">Зберегти</button>
+					<p class="form-status" role="status" [attr.data-error]="error() ? '' : null">{{ status() }}</p>
+				</div>
+			</form>
+			<section class="account-next" aria-labelledby="next-title">
+				<h2 id="next-title">Що далі</h2>
+				<div class="actions">
+					<a class="button" routerLink="/business-request">Шукаю працівника, програму чи послугу</a>
+					<a class="secondary" routerLink="/businesses/employees">Переглянути працівників</a>
+				</div>
+			</section>
+		}
+	}
+</div>

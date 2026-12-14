@@ -2,6 +2,8 @@ rules_version = '2';
 
 // Visitors write form entries; only the team (a document in /moderators) reads them.
 // Public lists show profiles that a moderator approved and their owner chose to show.
+// People who sign in with Google keep a role in /users, and edit their own worker profile
+// (/profiles/{uid}) or business details (/businesses/{uid}).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -20,6 +22,11 @@ service cloud.firestore {
       return data[key] is list && data[key].size() <= max;
     }
 
+    function googleUser(uid) {
+      return signedIn() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     function newEntry(data) {
       return signedIn()
         && data.uid == request.auth.uid
@@ -30,6 +37,39 @@ service cloud.firestore {
 
     match /moderators/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if googleUser(uid) || moderator();
+      allow create, update: if googleUser(uid)
+        && request.resource.data.keys().hasOnly(['role', 'updated'])
+        && request.resource.data.role in ['worker', 'business']
+        && request.resource.data.updated == request.time;
+    }
+
+    match /businesses/{uid} {
+      function businessFields(data) {
+        return data.keys().hasOnly(['company', 'name', 'sector', 'address', 'website', 'about', 'contact',
+          'uid', 'status', 'created', 'updated'])
+          && data.uid == uid
+          && data.status == 'new'
+          && str(data, 'company', 100, true)
+          && str(data, 'name', 80, true)
+          && str(data, 'sector', 40, true)
+          && str(data, 'address', 150, false)
+          && str(data, 'website', 200, false)
+          && str(data, 'about', 600, false)
+          && str(data, 'contact', 120, true);
+      }
+
+      allow read: if googleUser(uid) || moderator();
+      allow create: if googleUser(uid) && businessFields(request.resource.data)
+        && request.resource.data.created == request.time;
+      // Every change by the owner goes back to the team for review.
+      allow update: if moderator() || (googleUser(uid) && businessFields(request.resource.data)
+        && request.resource.data.created == resource.data.created
+        && request.resource.data.updated == request.time);
+      allow delete: if moderator();
     }
 
     match /messages/{id} {
@@ -64,35 +104,49 @@ service cloud.firestore {
         return signedIn() && data.uid == request.auth.uid;
       }
 
-      allow read: if (resource.data.public == true && resource.data.status == 'approved')
+      function profileFields(data) {
+        return data.uid == request.auth.uid
+          && data.status == 'new'
+          && data.public is bool
+          && data.keys().hasOnly(['name', 'personType', 'school', 'jobTypes', 'formats', 'level',
+            'hours', 'pay', 'skills', 'bio', 'portfolio', 'public', 'uid', 'status', 'created', 'updated'])
+          && str(data, 'name', 70, true)
+          && str(data, 'school', 120, false)
+          && str(data, 'skills', 150, true)
+          && str(data, 'bio', 500, false)
+          && str(data, 'portfolio', 220, false)
+          && str(data, 'pay', 80, false)
+          && list(data, 'jobTypes', 5) && data.jobTypes.size() > 0
+          && list(data, 'formats', 10) && data.formats.size() > 0;
+      }
+
+      // A signed-in person may look up /profiles/{their uid} before it exists.
+      allow read: if googleUser(id) || (resource.data.public == true && resource.data.status == 'approved')
         || ownProfile(resource.data) || moderator();
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'new'
+      allow create: if signedIn() && profileFields(request.resource.data)
         && request.resource.data.created == request.time
-        && request.resource.data.public is bool
-        && request.resource.data.keys().hasOnly(['name', 'personType', 'school', 'jobTypes', 'formats', 'level',
-          'hours', 'pay', 'skills', 'bio', 'portfolio', 'public', 'uid', 'status', 'created'])
-        && str(request.resource.data, 'name', 70, true)
-        && str(request.resource.data, 'school', 120, false)
-        && str(request.resource.data, 'skills', 150, true)
-        && str(request.resource.data, 'bio', 500, false)
-        && str(request.resource.data, 'portfolio', 220, false)
-        && str(request.resource.data, 'pay', 80, false)
-        && list(request.resource.data, 'jobTypes', 5) && request.resource.data.jobTypes.size() > 0
-        && list(request.resource.data, 'formats', 10) && request.resource.data.formats.size() > 0;
-      // The owner may only hide the profile; everything else is the team's.
+        && !('updated' in request.resource.data);
+      // Anyone may hide their own profile. A Google user edits the profile kept under their own id,
+      // and every edit goes back to the team for review.
       allow update: if moderator() || (ownProfile(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['public'])
-        && request.resource.data.public == false);
+        && request.resource.data.public == false)
+        || (googleUser(id) && ownProfile(resource.data) && profileFields(request.resource.data)
+          && request.resource.data.created == resource.data.created
+          && request.resource.data.updated == request.time);
       allow delete: if moderator();
 
       match /private/contact {
-        allow create: if signedIn()
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['contact', 'uid'])
-          && str(request.resource.data, 'contact', 120, true);
-        allow read, update, delete: if moderator();
+        function contactFields(data) {
+          return data.uid == request.auth.uid
+            && data.keys().hasOnly(['contact', 'uid'])
+            && str(data, 'contact', 120, true);
+        }
+
+        allow create: if signedIn() && contactFields(request.resource.data);
+        allow read: if googleUser(id) || moderator();
+        allow update: if moderator() || (googleUser(id) && contactFields(request.resource.data));
+        allow delete: if moderator();
       }
     }
 

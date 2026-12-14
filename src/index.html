@@ -10,13 +10,9 @@
   <link rel="stylesheet" href="/assets/community/fonts.css">
   <script>
     (() => {
-      const preferred = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      let mode = preferred;
-      try {
-        const saved = localStorage.getItem('theme.mode');
-        if (saved === 'dark' || saved === 'light') mode = saved;
-        else localStorage.setItem('theme.mode', mode);
-      } catch {}
+      // The site follows the system theme. ngx-ui reads the same key, so it is kept in step.
+      const mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      try { localStorage.setItem('theme.mode', mode); } catch {}
       document.documentElement.setAttribute('data-mode', mode);
       document.querySelector('meta[name="theme-color"]').setAttribute('content', mode === 'dark' ? '#252525' : '#faf8f4');
     })();

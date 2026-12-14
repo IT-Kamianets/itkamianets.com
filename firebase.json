@@ -11,7 +11,6 @@
 		"redirects": [
 			{ "source": "/contacts", "destination": "/contact/", "type": 301 },
 			{ "source": "/contacts/", "destination": "/contact/", "type": 301 },
-			{ "source": "/projects{,/**}", "destination": "/businesses/projects/", "type": 301 },
 			{ "source": "/services{,/**}", "destination": "/businesses/", "type": 301 },
 			{ "source": "/companies{,/**}", "destination": "/businesses/", "type": 301 },
 			{ "source": "/jobs{,/**}", "destination": "/businesses/employees/", "type": 301 }

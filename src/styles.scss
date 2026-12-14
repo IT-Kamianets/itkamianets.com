@@ -18,9 +18,8 @@ h3 { font-size: 1.25rem; }
 .brand { display: inline-flex; align-items: center; gap: .65rem; color: var(--heading); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .brand img { display: block; border-radius: .5rem; }
 nav { display: flex; flex-wrap: wrap; gap: .125rem .45rem; }
-nav a, .header-contact { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .45rem; font-size: .95rem; color: var(--muted); text-decoration: none; }
-nav a:hover, nav a[aria-current], .header-contact:hover, .header-contact[aria-current] { color: var(--heading); text-decoration: underline; }
-.header-contact { padding-inline: .75rem; border: 1px solid var(--line); border-radius: .5rem; }
+nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .45rem; font-size: .95rem; color: var(--muted); text-decoration: none; }
+nav a:hover, nav a[aria-current] { color: var(--heading); text-decoration: underline; }
 .hero { display: grid; align-items: center; gap: 1.5rem; padding-block: 2rem; }
 .hero-copy { min-width: 0; }
 .hero-copy .button { font-weight: 400; }
@@ -141,15 +140,12 @@ nav a:hover, nav a[aria-current], .header-contact:hover, .header-contact[aria-cu
 
 app-root { display: block; }
 main { display: block; }
-.header-actions { display: flex; align-items: center; gap: .5rem; }
-.theme-toggle {
-  display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: .45rem;
-  border: 1px solid var(--line); border-radius: .5rem; background: transparent; color: var(--text); cursor: pointer;
+.profile-link {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  border: 1px solid var(--line); border-radius: 50%; color: var(--text);
 }
-.theme-toggle:hover { background: var(--card); }
-.theme-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-.theme-toggle svg { width: 1.2rem; height: 1.2rem; }
-:root[data-mode='dark'] .theme-moon, :root[data-mode='light'] .theme-sun { display: none; }
+.profile-link:hover, .profile-link[aria-current] { background: var(--card); border-color: var(--blue); }
+.profile-link svg { width: 1.3rem; height: 1.3rem; }
 .archive-card time { display: block; margin-bottom: .5rem; }
 .archive-card p { margin-top: .55rem; }
 @media (max-width: 46rem) {
@@ -157,8 +153,6 @@ main { display: block; }
   .top-inner > nav { margin-top: .25rem; }
 }
 @media (max-width: 23rem) {
-  .header-contact { padding-inline: .4rem; }
-  .header-actions { gap: .25rem; }
   .brand { gap: .4rem; }
 }
 
@@ -168,3 +162,23 @@ input[type="radio"] + span::before { border-radius: 50%; }
 .job-group summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: var(--heading); font-weight: 700; }
 .job-group[open] summary { margin-bottom: .75rem; }
 [data-required-group] { display: grid; gap: .75rem; }
+
+.account-page { padding-bottom: 1.5rem; }
+.account-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: 1.25rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.account-bar p { color: var(--muted); }
+.account-bar strong { color: var(--heading); }
+.link-button { min-height: 2.75rem; padding: 0 .25rem; border: 0; background: none; color: var(--text); font: inherit; text-decoration: underline; text-underline-offset: .22em; cursor: pointer; }
+.link-button:hover { color: var(--blue); }
+.google-button { gap: .65rem; cursor: pointer; font: inherit; font-weight: 700; }
+.google-button:disabled { cursor: wait; opacity: .7; }
+.account-note { max-width: 55ch; margin-top: .5rem; color: var(--muted); font-size: .9rem; }
+.choose-title { margin-bottom: .25rem; }
+.role-grid { max-width: 55rem; }
+@media (min-width: 42rem) { .role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.role-card { width: 100%; text-align: left; color: var(--text); font: inherit; cursor: pointer; border-top: 3px solid var(--accent); }
+.role-card:hover { border-color: var(--blue); }
+.role-card:hover h3 { text-decoration: underline; }
+.role-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.role-card:disabled { cursor: wait; opacity: .7; }
+.job-groups { display: grid; gap: .75rem; }
+.account-next { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); max-width: 55rem; }

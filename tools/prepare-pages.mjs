@@ -177,12 +177,20 @@ function hackathonsPage() {
     `<div class="actions">${link('/students/', 'Можливості для студентів', 'button')}${link('/businesses/projects/', 'Переглянути проєкти', 'secondary')}</div>`, 'practice') };
 }
 
+// Student projects that could help local businesses. Empty until the list is ready, so search engines skip it.
+function studentProjectsPage() {
+  const title = 'Проєкти';
+  const lead = 'Тут з’являться проєкти студентів, які можуть стати в пригоді місцевому бізнесу.';
+  return { title, lead, noindex: true, main: intro(title, lead) };
+}
+
 const pages = [
   ['', home(), 'home', 'Історична вулиця та перехожі в Кам’янці-Подільському'],
   ...directions.filter(({ slug }) => slug !== 'grants').map((item) => [
     item.slug, directionPage(item), item.slug, item.slug === 'students' ? 'Студенти разом працюють за ноутбуком' : 'Підприємець і розробник обговорюють цифровий проєкт',
   ]),
   [businessProjects, projectsPage(), 'projects', 'Ноутбук і телефон з ескізами вебпроєктів'],
+  ['projects', studentProjectsPage(), 'projects', 'Ноутбук і телефон з ескізами вебпроєктів'],
   ['team', teamPage(), 'team', 'Ілюстрація командної зустрічі за круглим столом'],
   ['contact', contact(), 'contact', 'Блокнот і конверт на столі біля вікна'],
   ['news', newsPage(), 'news', 'Дошка оголошень спільноти та блокнот'],

@@ -1,14 +1,9 @@
-import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import {
 	collection, doc, getDocs, getFirestore, query, serverTimestamp, where, writeBatch,
 } from 'firebase/firestore/lite';
-import { environment } from '../../../environments/environment';
+import { firebaseApp as app } from '../firebase/firebase.api';
 import { MessageEntry, Prepared, ProfileEntry, PublicProfile, RequestEntry } from './intake.interface';
-
-function app(): FirebaseApp {
-	return getApps()[0] ?? initializeApp(environment.firebase);
-}
 
 /**
  * Every write carries the visitor's user id, so the security rules can tie a profile to the browser

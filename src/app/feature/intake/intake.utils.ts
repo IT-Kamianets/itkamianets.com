@@ -11,14 +11,14 @@ export class InputError extends Error {}
 const acceptedContact = /^(?:[^\s@]+@[^\s@]+\.[^\s@]+|@[a-z\d_]{5,32}|\+?[\d\s().-]{7,25})$/i;
 const contactInText = /(?:@[^\s@]{4,}|(?:\+?\d[\s().-]*){8,})/u;
 
-function text(data: FormValues, key: string, max: number, label: string, required = false): string {
+export function text(data: FormValues, key: string, max: number, label: string, required = false): string {
 	const raw = data[key];
 	const value = typeof raw === 'string' ? raw.trim() : '';
 	if ((required && !value) || value.length > max) throw new InputError(`Перевірте поле «${label}».`);
 	return value;
 }
 
-function webAddress(data: FormValues, key: string, max: number, label: string): string {
+export function webAddress(data: FormValues, key: string, max: number, label: string): string {
 	const value = text(data, key, max, label);
 	if (!value) return '';
 	let parsed: URL;
@@ -42,7 +42,7 @@ function many(data: FormValues, key: string, labels: Labels, min = 0, max = Infi
 	return Object.keys(labels).filter((value) => values.includes(value));
 }
 
-function one(data: FormValues, key: string, labels: Labels): string {
+export function one(data: FormValues, key: string, labels: Labels): string {
 	const value = data[key];
 	if (typeof value !== 'string' || !Object.hasOwn(labels, value)) {
 		throw new InputError('Оберіть один із запропонованих варіантів.');
