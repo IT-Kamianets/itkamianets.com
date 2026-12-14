@@ -14,21 +14,28 @@ The public build is `dist/app/browser`. Source copy is in `content.mjs`, `archiv
 ## Local preview
 
 ```powershell
-$env:ITK_PREVIEW='1'
-node server.mjs
+npm.cmd start
 ```
 
-Open http://127.0.0.1:4379/. Preview responses save data in `.data/preview.sqlite` and skip Telegram. The directory starts empty.
+Open http://localhost:4200/. Forms and the workers directory talk to the live Firebase project, so a test entry lands in the real database.
 
-## Real delivery
+## Data and Firebase
+
+Forms write to Cloud Firestore in the Firebase project `it-kamianets`. The public web config is in `src/environments/environment.ts`. The security rules in `firestore.rules` protect the data:
+
+- `messages` and `requests` (contact form and business requests: job, software or service) can be created by any visitor. Only the team reads them.
+- `profiles` hold the public part of a worker profile. The contact is in `profiles/{id}/private/contact`, which only the team reads. The directory shows a profile when its owner chose `public` and a moderator set `status` to `approved`.
+- The team is every user with a document in `moderators/{uid}`.
+
+Every visitor gets an anonymous Firebase account on the first submit. It ties a profile to the browser, so `/hide-profile/` can hide it later. Anonymous sign-in must be turned on in the Firebase console (Authentication, Sign-in method).
+
+Catalogs live in `src/data/catalog/`: job types, service types, form options, grants and shop groups. The page generator and the browser code read the same files.
+
+## Deploy
 
 ```powershell
-Remove-Item Env:ITK_PREVIEW -ErrorAction SilentlyContinue
-node server.mjs
+npm.cmd test
+npm.cmd run deploy
 ```
 
-The server serves the prerendered Angular site and handles the contact, business and student forms. It uses the existing IT Kamianets company route, `itkamianets`, with `POST https://it.webart.work/api/telegram/contact`. Real submissions go to that configured Telegram channel. The app stores requests in `.data/intake.sqlite`, outside the public directory. Use `ITK_DATA_FILE` to place that file on persistent storage and `PORT` to change the port. Keep the intake API on the same HTTPS origin as the public site.
-
-Student contacts are available to the organization and absent from directory responses. Public profiles require consent and can be hidden using their private removal link. Keep that link after submitting. Businesses request an introduction from the profile card. The coordinator receives the selected profile ID and business request.
-
-A delivery failure keeps the submission in the database and allows retry with the existing form. The submission number appears in the Telegram message so the team can recognize repeated delivery attempts. The public pages can be read on static hosting without JavaScript. Form submission and directory search use the Node API.
+`deploy` builds the site and publishes it with the Firestore rules to Firebase Hosting. Old URLs of the previous site redirect to their new pages (`firebase.json`).

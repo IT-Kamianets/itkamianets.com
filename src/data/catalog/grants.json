@@ -1,0 +1,79 @@
+[
+	{
+		"id": "vlasna-sprava",
+		"title": "Власна справа",
+		"audience": ["business"],
+		"hiring": true,
+		"summary": "Мікрогранти на старт і розвиток малого бізнесу. Сума більша за кожне нове робоче місце.",
+		"amount": "До 350 000 грн за попередніми правилами (з двома новими робочими місцями)",
+		"source": "https://diia.gov.ua/services/zapochatkuvannia-ta-masshtabuvannia-vlasnoi-spravy",
+		"checked": "2026-12-14",
+		"verify": true
+	},
+	{
+		"id": "veterans",
+		"title": "Гранти для ветеранів",
+		"audience": ["business", "person"],
+		"hiring": false,
+		"summary": "Гранти ветеранам і членам їхніх сімей на власну справу.",
+		"amount": "Уточнюйте на сторінці програми",
+		"source": "https://www.kmu.gov.ua/news/startuvav-pryiom-zaiavok-na-onovlenu-vlasnu-spravu-ta-hranty-dlia-veteraniv-u-2026-rotsi",
+		"checked": "2026-12-14",
+		"verify": true
+	},
+	{
+		"id": "youth-hiring",
+		"title": "Компенсація за працевлаштування молоді",
+		"audience": ["business-employee"],
+		"hiring": true,
+		"summary": "Центр зайнятості компенсує частину зарплати, коли бізнес бере людину на першу роботу.",
+		"amount": "4 323,50 грн на місяць (50% мінімальної зарплати), до шести місяців",
+		"source": "https://www.kmu.gov.ua/news/kompensatsiini-prohramy-sluzhby-zainiatosti-pidtrymka-biznesu-ta-pratsevlashtuvannia-hromadian",
+		"checked": "2026-12-14",
+		"verify": true
+	},
+	{
+		"id": "employment-compensation",
+		"title": "Компенсації центру зайнятості",
+		"audience": ["business-employee"],
+		"hiring": true,
+		"summary": "Компенсація частини зарплати або єдиного внеску за працевлаштування ветеранів, людей з інвалідністю, внутрішньо переміщених осіб та інших груп.",
+		"amount": "Залежить від категорії працівника",
+		"source": "https://www.kmu.gov.ua/news/finansovi-instrumenty-pidtrymky-zainiatosti-v-2026-rotsi-iak-zminiuiutsia-vyplaty-dsz",
+		"checked": "2026-12-14",
+		"verify": true
+	},
+	{
+		"id": "training-voucher",
+		"title": "Ваучер на навчання і компенсація навчання працівників",
+		"audience": ["person", "business-employee"],
+		"hiring": true,
+		"summary": "Оплата курсів для працівника або компенсація роботодавцю, який навчає людей під свою вакансію.",
+		"amount": "Ваучер до 33 280 грн",
+		"source": "https://www.kmu.gov.ua/news/finansovi-instrumenty-pidtrymky-zainiatosti-v-2026-rotsi-iak-zminiuiutsia-vyplaty-dsz",
+		"checked": "2026-12-14",
+		"verify": true
+	},
+	{
+		"id": "eu4business",
+		"title": "EU4Business",
+		"audience": ["business"],
+		"hiring": false,
+		"summary": "Конкурси грантів для мікро-, малого й середнього бізнесу. Нові раунди оголошують кілька разів на рік.",
+		"amount": "Часто від 5 000 до 10 000 євро",
+		"source": "https://euneighbourseast.eu/opportunities/eu4business-programme-to-offer-e1-mln-to-100-ukrainian-enterprises/",
+		"checked": "2026-12-14",
+		"verify": true
+	},
+	{
+		"id": "diia-business",
+		"title": "Гранти на Дія.Бізнес",
+		"audience": ["business"],
+		"hiring": false,
+		"summary": "Каталог чинних грантових програм від різних донорів.",
+		"amount": "Залежить від програми",
+		"source": "https://business.diia.gov.ua/en/marketplace/finansuvanna/grant-programs/a8dddf0f-38e4-4370-a971-9897d72ac1bc",
+		"checked": "2026-12-14",
+		"verify": true
+	}
+]

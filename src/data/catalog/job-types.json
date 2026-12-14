@@ -1,0 +1,87 @@
+[
+	{
+		"id": "development",
+		"title": "Розробка",
+		"types": {
+			"frontend": "Фронтенд-розробник",
+			"backend": "Бекенд-розробник",
+			"fullstack": "Фулстек-розробник",
+			"mobile": "Розробник мобільних застосунків",
+			"gamedev": "Розробник ігор (Unity)",
+			"site-builder": "WordPress і конструктори сайтів",
+			"automation": "Автоматизація та інтеграції (CRM, Telegram-боти)",
+			"data": "Дані та аналітика",
+			"ai": "AI і чат-боти"
+		}
+	},
+	{
+		"id": "design",
+		"title": "Дизайн",
+		"types": {
+			"ui-ux": "UI/UX дизайнер",
+			"graphic": "Графічний дизайнер",
+			"motion": "Моушн і відео",
+			"3d": "3D-художник"
+		}
+	},
+	{
+		"id": "testing-support",
+		"title": "Тестування й підтримка",
+		"types": {
+			"qa-manual": "Ручне тестування",
+			"qa-automation": "Автоматизоване тестування",
+			"tech-support": "Технічна підтримка",
+			"sysadmin": "Системний адміністратор",
+			"network-cctv": "Налаштування мереж і відеонагляду"
+		}
+	},
+	{
+		"id": "marketing",
+		"title": "Маркетинг і контент",
+		"types": {
+			"smm": "SMM",
+			"ads": "Таргетована реклама",
+			"seo": "SEO",
+			"copywriter": "Копірайтер",
+			"photographer": "Фотограф",
+			"videographer": "Відеограф"
+		}
+	},
+	{
+		"id": "office-sales",
+		"title": "Офіс і продажі",
+		"types": {
+			"sales": "Менеджер з продажу",
+			"administrator": "Адміністратор",
+			"accountant": "Бухгалтер",
+			"hr": "HR і рекрутер",
+			"project-manager": "Проєктний менеджер",
+			"translator": "Перекладач"
+		}
+	},
+	{
+		"id": "hospitality-retail",
+		"title": "Гостинність і торгівля",
+		"types": {
+			"waiter": "Офіціант",
+			"barista": "Бариста",
+			"cook": "Кухар",
+			"cashier": "Касир",
+			"shop-assistant": "Продавець-консультант",
+			"hotel-admin": "Адміністратор готелю",
+			"guide": "Екскурсовод"
+		}
+	},
+	{
+		"id": "trades",
+		"title": "Робітничі професії",
+		"types": {
+			"driver": "Водій або кур'єр",
+			"warehouse": "Працівник складу",
+			"technician": "Технік, ремонт техніки",
+			"builder": "Будівельник",
+			"seamstress": "Швачка",
+			"other-trade": "Інша робітнича професія"
+		}
+	}
+]

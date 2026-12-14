@@ -86,7 +86,7 @@ nav a:hover, nav a[aria-current], .header-contact:hover, .header-contact[aria-cu
 .intake-form fieldset { display: grid; min-width: 0; gap: 1rem; padding: 1rem 0 0; margin: 0; border: 0; border-top: 1px solid var(--line); }
 .intake-form legend { color: var(--heading); padding-inline: 0 .5rem; font-size: 1.25rem; font-weight: 700; }
 .intake-form label, .directory-filter label { display: block; min-width: 0; }
-.intake-form :is(input:not([type="checkbox"]), select, textarea), .directory-filter :is(input, select) {
+.intake-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea), .directory-filter :is(input, select) {
   display: block; width: 100%; min-height: 2.75rem; padding: .6rem .75rem; margin-top: .25rem;
   border: 1px solid var(--line); border-radius: .5rem; background: var(--field); color: var(--text); font: inherit;
 }
@@ -161,3 +161,10 @@ main { display: block; }
   .header-actions { gap: .25rem; }
   .brand { gap: .4rem; }
 }
+
+[hidden] { display: none !important; }
+input[type="radio"] + span::before { border-radius: 50%; }
+.job-group { border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; }
+.job-group summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: var(--heading); font-weight: 700; }
+.job-group[open] summary { margin-bottom: .75rem; }
+[data-required-group] { display: grid; gap: .75rem; }
