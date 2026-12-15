@@ -138,3 +138,51 @@ export const projectsPage = {
   empty: 'Проєктів поки немає',
   call: 'Маєте ідею, яка знадобиться кав’ярні, готелю чи майстерні? Розкажіть нам. Допоможемо її доробити й покажемо тут.',
 };
+
+// Landing page (/). Paths: title, copy, then [label, link] pairs.
+export const homePage = {
+  about: 'IT Kamianets об’єднує розробників, дизайнерів і тестувальників у Кам’янці-Подільському. Ми робимо сайти й програми для місцевого бізнесу, а студенти на цих задачах отримують перший досвід із наставником.',
+  paths: [
+    ['Шукаю роботу або досвід', 'Студенти, випускники й усі, хто хоче працювати в місті.', [
+      ['Переглянути вакансії', '/jobs/'],
+      ['Створити профіль працівника', '/profile/'],
+      ['Приєднатися до команди', '/students/#join-team'],
+    ]],
+    ['Шукаю людей або рішення', 'Кафе, магазини, готелі й усі місцеві бізнеси.', [
+      ['Створити вакансію', '/profile/'],
+      ['Переглянути працівників', '/businesses/employees/'],
+      ['Замовити програму або послугу', '/business-request/?kind=software'],
+    ]],
+  ],
+  services: 'Від першого сайту до бота, який приймає замовлення. Опишіть задачу, і ми запропонуємо рішення.',
+  steps: [
+    'Ви надсилаєте заявку, профіль або вакансію.',
+    'Команда перевіряє її й відповідає.',
+    'Ми знайомимо вас із людиною, бізнесом або пропонуємо рішення.',
+  ],
+};
+
+// Web Art Work Практика 2026 (/hackathons/). From the old site's hackathon record; members link to GitHub.
+export const practiceTeams = [
+  {
+    name: 'Команда Tailwind', framework: 'Tailwind CSS',
+    about: 'Адаптивні лендинги й демо на Tailwind.',
+    repo: 'https://github.com/IT-Kamianets/theme-tailwind', site: 'https://tailwind.itkamianets.com/',
+    members: [['Андрій Данильчук', 'andre20122002'], ['Вадим Вальцер', 'VadimValcerKN1B22'], ['Дмитро Демченко', 'Keyd8n']],
+    qa: 'Анна Постой',
+  },
+  {
+    name: 'Команда Bootstrap', framework: 'Bootstrap',
+    about: 'Багатосторінкові сайти на Bootstrap, від структури до стабільного демо.',
+    repo: 'https://github.com/IT-Kamianets/theme-bootstrap', site: 'https://bootstrap.itkamianets.com/',
+    members: [['Віктор Окряк', 'Na1ld'], ['Максим Горецький', 's1a6ks'], ['Владислав Левчук', 'VladLevchuk2009']],
+    qa: '',
+  },
+  {
+    name: 'Команда Bulma', framework: 'Bulma',
+    about: 'Інтерфейси на Bulma і сайти для невеликих місцевих бізнесів.',
+    repo: 'https://github.com/IT-Kamianets/theme-bulma', site: 'https://bulma.itkamianets.com/',
+    members: [['Роман Шулепко', 'Vyluk'], ['Анатолій Гумельник', 'AnatoliyKN1B22'], ['Валерія Макуш', 'ValeryMakush']],
+    qa: 'Василь Власов',
+  },
+];

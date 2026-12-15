@@ -49,13 +49,21 @@ Catalogs live in `src/data/catalog/`: job types, service types, form options (wi
 
 ## Deploy
 
+GitHub Pages serves the site from the `gh-pages` branch with the `CNAME` itkamianets.com.
+`.github/workflows/deploy.yml` tests and builds every push and pull request, and publishes `master`
+to `gh-pages`. Old URLs of the previous site get small redirect pages (`tools/static-seo.mjs`), since
+Pages has no server redirects.
+
+Firestore (rules and indexes) is deployed by hand, after review:
+
 ```powershell
 npm.cmd test
-npm.cmd run deploy
+npm.cmd run deploy:firestore
 ```
 
-`deploy` builds the site and publishes it with the Firestore rules and indexes to Firebase Hosting. To publish only the rules or indexes:
+## Team notifications
 
-```powershell
-npx.cmd firebase deploy --only firestore:rules,firestore:indexes --project it-kamianets
-``` Old URLs of the previous site redirect to their new pages (`firebase.json`).
+After an entry is saved, the browser sends a short notice to our API, `it.webart.work`
+(`POST /api/telegram/contact`), which posts it to the team chat in Telegram. The notice has no contact
+details, only a summary and the Firestore path. The site stays on the free Firebase plan, so there are
+no Cloud Functions.

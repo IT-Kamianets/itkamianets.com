@@ -33,6 +33,12 @@ const oldRoutes = {
   'students-directory': '/businesses/employees/',
   contacts: '/contact/',
   hackathon: '/hackathons/',
+  services: '/businesses/',
+  companies: '/businesses/',
+  events: '/news/',
+  salaries: '/jobs/',
+  education: '/students/',
+  workmap: '/businesses/projects/',
 };
 for (const [slug, target] of Object.entries(oldRoutes)) {
   await mkdir(asset('/' + slug + '/'), { recursive: true });

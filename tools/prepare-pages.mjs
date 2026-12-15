@@ -1,10 +1,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import {
-  board, businessPage, directions, featured, leadership, projectsPage as projectsCopy, studentPage, team,
+  board, businessPage, directions, featured, homePage, leadership, practiceTeams, projectsPage as projectsCopy, studentPage, team,
 } from '../content.mjs';
 import { merchandise, news } from '../archive.mjs';
 import { contactForm, intakePages, teamForm } from '../intake-pages.mjs';
-import { businessCategories } from '../intake-options.mjs';
+import { businessCategories, serviceTypes } from '../intake-options.mjs';
 
 const file = (name) => new URL(name, import.meta.url);
 const gitHub = 'https://github.com/IT-Kamianets';
@@ -50,23 +50,46 @@ function featureList() {
   }).join('')}</ul>`;
 }
 
+const newsDate = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'long', timeZone: 'UTC' });
+
+function newsCards(entries) {
+  return `<ul class="grid">${entries.map(([date, heading, copy, href, action]) =>
+    `<li class="card archive-card"><article>
+      <time datetime="${date}">${newsDate.format(new Date(date))}</time>
+      <h3>${escape(heading)}</h3><p>${escape(copy)}</p>
+      ${href ? link(href, action, 'more') : ''}
+    </article></li>`,
+  ).join('')}</ul>`;
+}
+
 function home() {
   const title = 'Розвиваємо IT у Кам’янці-Подільському';
-  const lead = 'Допомагаємо студентам здобувати досвід, а місцевому бізнесу розв’язувати цифрові задачі й запускати спільні проєкти для міста.';
+  const lead = 'Допомагаємо студентам здобувати досвід, а місцевому бізнесу знаходити людей і розв’язувати цифрові задачі.';
+  const copy = homePage;
+  const paths = `<ul class="grid path-grid">${copy.paths.map(([name, text, links]) => `<li class="card path">
+    <h3>${escape(name)}</h3><p>${escape(text)}</p>
+    <ul class="path-links">${links.map(([label, href]) => `<li>${link(href, label)}</li>`).join('')}</ul>
+  </li>`).join('')}</ul>`;
+  const services = `<p class="long-copy">${escape(copy.services)}</p>
+    <ul class="chips">${Object.values(serviceTypes).map((name) => `<li>${escape(name)}</li>`).join('')}</ul>` +
+    actions(link('/business-request/?kind=software', 'Замовити програму', 'button'), link('/business-request/?kind=service', 'Замовити послугу', 'secondary'));
   const main = `
     <section class="wrap hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 id="hero-title">${title}</h1><p class="lead">${lead}</p>
-        <div class="actions">${link(internal('students'), 'Студентам', 'button')}${link(internal('businesses'), 'Бізнесу', 'secondary')}</div>
+        <div class="actions">${link(internal('students'), 'Студентам', 'button')}${link(internal('businesses'), 'Бізнесу', 'secondary')}${link(internal('jobs'), 'Вакансії', 'secondary')}</div>
       </div>
       <figure class="hero-photo">
         <img src="/assets/community/old-town.webp" width="1500" height="1125" fetchpriority="high" alt="Брукована вулиця в Старому місті Кам’янця-Подільського">
         <figcaption>Старе місто, Кам’янець-Подільський. Фото ${link('https://commons.wikimedia.org/wiki/File:Kamianets-Podilskyi_Old_Town_street.JPG', 'DiscoverWithDima')}, ${link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}.</figcaption>
       </figure>
     </section>
-    ${section('Від задачі до спільного проєкту',
-      '<p class="long-copy">Місцевий бізнес пропонує задачу. Студенти працюють над нею з наставниками й отримують досвід. Для проєктів, корисних місту, IT Kamianets і бізнес можуть разом шукати фінансування.</p>' +
-      '<p class="section-link">' + link(internal('team'), 'Познайомитися з командою') + '</p>', 'join')}
+    ${section('Хто ми', `<p class="long-copy">${escape(copy.about)}</p><p class="section-link">${link(internal('team'), 'Познайомитися з командою')}</p>`, 'about')}
+    ${section('З чого почати', paths, 'paths')}
+    ${section('Що ми робимо для бізнесу', services, 'services')}
+    ${section('Наші роботи', featureList() + '<p class="section-link">' + link(internal(businessProjects), 'Усі роботи команди') + '</p>', 'work')}
+    ${section('Як це працює', stepList(copy.steps), 'how')}
+    ${section('Новини', newsCards(news.slice(0, 3)) + '<p class="section-link">' + link(internal('news'), 'Усі новини') + ' · ' + link(internal('merch'), 'Мерч IT Kamianets') + '</p>', 'news')}
   `;
   return { title, lead, main };
 }
@@ -181,14 +204,7 @@ function contact() {
 function newsPage() {
   const title = 'Новини IT Kamianets';
   const lead = 'Архів подій, командних проєктів і матеріалів про веброзробку в Кам’янці-Подільському.';
-  const entries = news.map(([date, heading, copy, href, action]) =>
-    `<li class="card archive-card"><article>
-      <time datetime="${date}">${new Intl.DateTimeFormat('uk-UA', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))}</time>
-      <h3>${escape(heading)}</h3><p>${escape(copy)}</p>
-      ${href ? link(href, action, 'more') : ''}
-    </article></li>`,
-  ).join('');
-  return { title, lead, main: intro(title, lead) + section('Архів публікацій', `<ul class="grid">${entries}</ul>`, 'archive') };
+  return { title, lead, main: intro(title, lead) + section('Архів публікацій', newsCards(news), 'archive') };
 }
 
 function merchPage() {
@@ -204,7 +220,13 @@ function hackathonsPage() {
   const lead = 'Студенти працюють у командах над вебпроєктами, показують демо та отримують відгуки від наставників.';
   return { title, lead, main: intro(title, lead, 'Для студентів') + section('Web Art Work Практика 2026',
     '<p class="long-copy">З 2 лютого до 13 березня 2026 року три команди працювали з Tailwind, Bootstrap і Bulma. За спільним дедлайном вони підготували прототипи й робочі демо.</p>' +
-    `<div class="actions">${link('/students/', 'Можливості для студентів', 'button')}${link('/businesses/projects/', 'Переглянути проєкти', 'secondary')}</div>`, 'practice') };
+    `<div class="actions">${link('/students/', 'Можливості для студентів', 'button')}${link('/businesses/projects/', 'Переглянути проєкти', 'secondary')}</div>`, 'practice') +
+    section('Команди практики', `<ul class="grid">${practiceTeams.map((team) => `<li class="card hack-team">
+      <p class="eyebrow">${escape(team.framework)}</p><h3>${escape(team.name)}</h3><p>${escape(team.about)}</p>
+      <ul>${team.members.map(([name, login]) => `<li>${link('https://github.com/' + login, name)}</li>`).join('')}${team.qa ? `<li>${escape(team.qa)}, тестування</li>` : ''}</ul>
+      <div class="inline-links">${link(team.site, 'Демо')}${link(team.repo, 'Код на GitHub')}</div>
+    </li>`).join('')}</ul>` +
+    `<p class="section-link">${link('/students/#join-team', 'Хочу в наступну практику')}</p>`, 'teams') };
 }
 
 // Projects grouped by the kind of business they help. Empty until the first project is listed, so search engines skip it.

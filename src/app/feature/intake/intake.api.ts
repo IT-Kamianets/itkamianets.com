@@ -3,6 +3,10 @@ import {
 	collection, doc, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, Timestamp, where, writeBatch,
 } from 'firebase/firestore/lite';
 import { firebaseApp as app } from '../firebase/firebase.api';
+import { notifyTeam } from '../notify/notify.api';
+import { teamNotice } from '../notify/notify.utils';
+import { jobTypes, requestKinds, teamRoles } from './intake.data';
+import { labelList } from './intake.utils';
 import {
 	MessageEntry, Prepared, ProfileEntry, PublicJob, PublicProfile, RequestEntry, TeamApplicationEntry,
 } from './intake.interface';
@@ -24,7 +28,12 @@ function failure(error: unknown): Error {
 	return new Error('Не вдалося надіслати дані. Спробуйте пізніше.');
 }
 
-async function save(name: 'messages' | 'requests' | 'teamApplications', entry: Prepared<MessageEntry | RequestEntry | TeamApplicationEntry>): Promise<string> {
+async function save(
+	name: 'messages' | 'requests' | 'teamApplications',
+	entry: Prepared<MessageEntry | RequestEntry | TeamApplicationEntry>,
+	title: string,
+	lines: (string | false)[],
+): Promise<string> {
 	try {
 		const uid = await userId();
 		const db = getFirestore(app());
@@ -32,17 +41,23 @@ async function save(name: 'messages' | 'requests' | 'teamApplications', entry: P
 		const batch = writeBatch(db);
 		batch.set(ref, { ...entry.values, contact: entry.contact, uid, status: 'new', created: serverTimestamp() });
 		await batch.commit();
+		notifyTeam(teamNotice(title, lines, name + '/' + ref.id));
 		return ref.id;
 	} catch (error) {
 		throw failure(error);
 	}
 }
 
-export const sendMessage = (entry: Prepared<MessageEntry>): Promise<string> => save('messages', entry);
+export const sendMessage = (entry: Prepared<MessageEntry>): Promise<string> =>
+	save('messages', entry, 'нове повідомлення', [entry.values.name, entry.values.description]);
 
-export const sendRequest = (entry: Prepared<RequestEntry>): Promise<string> => save('requests', entry);
+export const sendRequest = (entry: Prepared<RequestEntry>): Promise<string> => {
+	const { kind, company, name, jobTitle, description, serviceDescription } = entry.values;
+	return save('requests', entry, 'заявка від бізнесу: ' + (requestKinds[kind] ?? kind), [company, name, jobTitle || description || serviceDescription]);
+};
 
-export const sendTeamApplication = (entry: Prepared<TeamApplicationEntry>): Promise<string> => save('teamApplications', entry);
+export const sendTeamApplication = (entry: Prepared<TeamApplicationEntry>): Promise<string> =>
+	save('teamApplications', entry, 'заявка до команди', [entry.values.name, labelList(entry.values.roles, teamRoles), entry.values.idea]);
 
 /** Saves a profile. The contact goes to a private subdocument that only the team can read. */
 export async function saveProfile({ values, contact }: Prepared<ProfileEntry>): Promise<string> {
@@ -55,6 +70,9 @@ export async function saveProfile({ values, contact }: Prepared<ProfileEntry>): 
 		batch.set(ref, { ...fields, public: publish, uid, status: 'new', created: serverTimestamp() });
 		batch.set(doc(ref, 'private', 'contact'), { contact, uid });
 		await batch.commit();
+		notifyTeam(teamNotice('новий профіль працівника', [
+			fields.name, labelList(fields.jobTypes, jobTypes), publish ? 'Хоче бути в каталозі' : 'Тільки для команди',
+		], 'profiles/' + ref.id));
 		return ref.id;
 	} catch (error) {
 		throw failure(error);

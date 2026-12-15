@@ -5,7 +5,7 @@
 		"start": "node tools/prepare-pages.mjs && ng serve",
 		"build": "node tools/prepare-pages.mjs && ng build --configuration=production && node tools/static-seo.mjs",
 		"test": "vitest run",
-		"deploy": "npm run build && firebase deploy --only hosting,firestore"
+		"deploy:firestore": "firebase deploy --only firestore:rules,firestore:indexes --project it-kamianets"
 	},
 	"dependencies": {
 		"@angular/common": "22.3.0",

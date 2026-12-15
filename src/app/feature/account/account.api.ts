@@ -5,6 +5,8 @@ import {
 	collection, doc, getDoc, getDocs, getFirestore, query, serverTimestamp, Timestamp, where, writeBatch,
 } from 'firebase/firestore/lite';
 import { firebaseApp } from '../firebase/firebase.api';
+import { notifyTeam } from '../notify/notify.api';
+import { teamNotice } from '../notify/notify.utils';
 import { EntryStatus, JobFields, ProfileEntry } from '../intake/intake.interface';
 import { AccountUser, BusinessEntry, BusinessForm, OwnJob, Role, WorkerForm } from './account.interface';
 
@@ -105,6 +107,7 @@ export async function saveWorker(uid: string, { values, contact }: WorkerForm, e
 		else batch.set(ref, { ...entry, created: serverTimestamp() });
 		batch.set(doc(ref, 'private', 'contact'), { contact, uid });
 		await batch.commit();
+		notifyTeam(teamNotice(existing ? 'профіль працівника змінено' : 'новий профіль працівника', [fields.name, fields.skills], 'profiles/' + uid));
 	} catch (error) {
 		throw failure(error);
 	}
@@ -129,6 +132,7 @@ export async function saveBusiness(uid: string, { values, contact }: BusinessFor
 		if (existing) batch.update(ref, { ...entry, updated: serverTimestamp() });
 		else batch.set(ref, { ...entry, created: serverTimestamp() });
 		await batch.commit();
+		notifyTeam(teamNotice(existing ? 'дані бізнесу змінено' : 'новий бізнес', [values.company, values.name], 'businesses/' + uid));
 	} catch (error) {
 		throw failure(error);
 	}
@@ -163,6 +167,7 @@ export async function saveJob(uid: string, id: string | null, job: JobFields, bu
 		if (id) batch.update(ref, { ...entry, updated: serverTimestamp() });
 		else batch.set(ref, { ...entry, created: serverTimestamp() });
 		await batch.commit();
+		notifyTeam(teamNotice(id ? 'вакансію змінено' : 'нова вакансія', [job.jobTitle, business.company], 'jobs/' + ref.id));
 		return ref.id;
 	} catch (error) {
 		throw failure(error);

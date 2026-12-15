@@ -207,3 +207,14 @@ input[type="radio"] + span::before { border-radius: 50%; }
   .offer-grid, [aria-labelledby="why-stay"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .account-jobs .actions button { cursor: pointer; font: inherit; font-weight: 700; }
+.path { border-top: 3px solid var(--accent); }
+.path-links { display: grid; gap: .25rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.path-links a { display: flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
+.path-links a:hover { color: var(--blue); }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; max-width: 55rem; }
+.chips li { padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font-size: .9rem; }
+.hack-team .inline-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.hack-team ul { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+@media (min-width: 56rem) {
+  .path-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

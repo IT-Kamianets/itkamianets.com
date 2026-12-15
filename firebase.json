@@ -3,21 +3,15 @@
 		"rules": "firestore.rules",
 		"indexes": "firestore.indexes.json"
 	},
-	"hosting": {
-		"public": "dist/app/browser",
-		"cleanUrls": false,
-		"trailingSlash": true,
-		"ignore": ["firebase.json", "**/.*"],
-		"redirects": [
-			{ "source": "/contacts", "destination": "/contact/", "type": 301 },
-			{ "source": "/contacts/", "destination": "/contact/", "type": 301 },
-			{ "source": "/services{,/**}", "destination": "/businesses/", "type": 301 },
-			{ "source": "/companies{,/**}", "destination": "/businesses/", "type": 301 }
-		]
-	},
 	"emulators": {
-		"auth": { "port": 9099 },
-		"firestore": { "port": 8080 },
-		"ui": { "enabled": false }
+		"auth": {
+			"port": 9099
+		},
+		"firestore": {
+			"port": 8080
+		},
+		"ui": {
+			"enabled": false
+		}
 	}
 }
